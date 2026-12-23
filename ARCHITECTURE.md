@@ -163,6 +163,8 @@ automatically: an organiser handles them on the main site.
 | `app/globals.css` | All styles |
 | `app/icon.svg` | Favicon |
 | `public/Quantathon_4.0_Brochure.pdf` | The brochure download. Replace the file (same name) when the brochure changes |
+
+The main site also serves the event's uploaded brochure at `https://sqcc.in/api/events/quantathon-4-0/brochure`, a fixed address that always returns the newest upload. The page may link there instead of the bundled PDF; that is a frontend choice and needs no backend change.
 | `.github/workflows/ci.yml` | Runs typecheck, tests and build on every pull request and push |
 | `frontend/content.ts` | The words: about, tracks, programme, organisers, FAQ, tagline. Empty list = section hidden in production; sample text appears only in `npm run dev` |
 | `frontend/format.ts` | Dates and times in India time (`formatDay`, `formatTime`, `formatRange`) |
