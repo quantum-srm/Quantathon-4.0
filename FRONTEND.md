@@ -1,5 +1,7 @@
 # Working on the Quantathon 4.0 front end
 
+Read `ARCHITECTURE.md` too: it explains how everything connects and the rules for automated assistants.
+
 You can redesign and retheme this site without touching, or even understanding, how
 registration works. Run it and it works with placeholder content:
 

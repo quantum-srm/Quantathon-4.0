@@ -5,6 +5,8 @@ touches the club's database. When a team registers, this site's server sends the
 club's main site with a per-event API key, and the main site does the processing, the capacity
 and duplicate checks, and the email to the team leader.
 
+**Start with `ARCHITECTURE.md`**: how the site connects to the main site (there are no webhooks), every file and what it does, the rules that must not break, and the rules for automated assistants.
+
 ## How it fits together
 
 - The page reads the event live from `GET {QUANTUM_API_BASE}/api/events/{slug}/external` (cached
@@ -36,3 +38,7 @@ Empty sections are not shown in production (sample text shows only in `npm run d
 ## Checks
 
 `npm run typecheck`, `npm test`, `npm run build`.
+
+## Protecting the backend on GitHub
+
+`.github/CODEOWNERS` lists the backend files and their owners. GitHub only enforces it once branch protection is on: Settings, Branches, add a rule for `main`, tick "Require a pull request before merging" and "Require review from Code Owners", and "Require status checks" for the test run.

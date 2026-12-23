@@ -1,0 +1,10 @@
+# The backend talks to the club's main site with a secret key. Changes need a club developer's review.
+/backend/                 @Anchitlahkar
+/app/api/                 @Anchitlahkar
+/next.config.ts           @Anchitlahkar
+/package.json             @Anchitlahkar
+/package-lock.json        @Anchitlahkar
+/tests/backend/           @Anchitlahkar
+/tests/boundary.test.ts   @Anchitlahkar
+/ARCHITECTURE.md          @Anchitlahkar
+/.github/                 @Anchitlahkar
