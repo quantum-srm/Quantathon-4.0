@@ -1,6 +1,6 @@
 import { RegisterForm } from "@/frontend/components/RegisterForm";
 import { WaveField } from "@/frontend/components/WaveField";
-import { about, faq, organisers, schedule, scheduleNote, tagline, tracks } from "@/frontend/content";
+import { about, brochure, faq, organisers, schedule, scheduleNote, tagline, tracks } from "@/frontend/content";
 import { formatDay, formatRange } from "@/frontend/format";
 import type { EventState } from "@/backend/state";
 import { getEventState } from "@/backend/state-server";
@@ -88,6 +88,13 @@ export default async function Home() {
               <a href="#register" className="btn big">
                 Register your team
               </a>
+              {brochure && (
+                <p className="brochure">
+                  <a href={brochure.url} download>
+                    {brochure.label}
+                  </a>
+                </p>
+              )}
               <p className="hint">Move your pointer across the field. Press to collapse it.</p>
             </div>
           </div>

@@ -162,6 +162,8 @@ automatically: an organiser handles them on the main site.
 | `app/theme.css` | Design tokens: colours, fonts, type scale, spacing |
 | `app/globals.css` | All styles |
 | `app/icon.svg` | Favicon |
+| `public/Quantathon_4.0_Brochure.pdf` | The brochure download. Replace the file (same name) when the brochure changes |
+| `.github/workflows/ci.yml` | Runs typecheck, tests and build on every pull request and push |
 | `frontend/content.ts` | The words: about, tracks, programme, organisers, FAQ, tagline. Empty list = section hidden in production; sample text appears only in `npm run dev` |
 | `frontend/format.ts` | Dates and times in India time (`formatDay`, `formatTime`, `formatRange`) |
 | `frontend/components/RegisterForm.tsx` | The registration form (dynamic member rows, errors, honeypot, Turnstile slot, success screen) |

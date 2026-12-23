@@ -28,6 +28,7 @@ text so you can style every section. That sample text never reaches a production
 | The look and feel of the form and the hero animation | `frontend/components/` |
 | Fonts (`next/font`), favicon, page title and description | `app/layout.tsx`, `app/icon.svg` |
 | Words: About, schedule, FAQ, tagline | `frontend/content.ts` |
+| The brochure PDF | Replace `public/Quantathon_4.0_Brochure.pdf` with the new file, same name. The link is set in `frontend/content.ts` |
 | How dates and times are written | `frontend/format.ts` |
 | Add images, icons, new frontend-only components | anywhere under `frontend/`, `public/` |
 

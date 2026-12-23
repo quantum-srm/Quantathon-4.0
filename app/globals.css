@@ -200,6 +200,16 @@ a {
   max-width: 24rem;
 }
 
+.brochure {
+  margin-top: 1.1rem;
+}
+
+.brochure a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .hint {
   margin-top: 0.9rem;
   color: var(--muted);

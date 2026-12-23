@@ -66,5 +66,15 @@ export const organisers = pick(written.organisers, SAMPLE.organisers);
 /** The brochure calls the programme tentative, so the page says so. */
 export const scheduleNote = "Tentative programme.";
 
+/**
+ * The brochure. The file lives at public/Quantathon_4.0_Brochure.pdf. When the brochure changes,
+ * replace that file with the new one, keeping the same name: the link below keeps working and
+ * nothing else needs editing. Set `brochure` to null to hide the link.
+ */
+export const brochure: { url: string; label: string } | null = {
+  url: "/Quantathon_4.0_Brochure.pdf",
+  label: "Download the brochure (PDF)",
+};
+
 /** Chosen by the club for the event; it is also the page's description. */
 export const tagline = "Superposition of ideas. One qubit of glory.";
