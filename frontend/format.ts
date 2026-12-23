@@ -24,3 +24,24 @@ export function formatRange(startsAt: string, endsAt: string | null): string {
   }
   return `${formatDay(startsAt)}, ${formatTime(startsAt)} to ${formatDay(endsAt)}, ${formatTime(endsAt)} IST`;
 }
+
+const monthYear = new Intl.DateTimeFormat("en-IN", { timeZone: ZONE, month: "long", year: "numeric" });
+const dayNum = new Intl.DateTimeFormat("en-IN", { timeZone: ZONE, day: "numeric" });
+const monthOnly = new Intl.DateTimeFormat("en-IN", { timeZone: ZONE, month: "long" });
+
+/** The dates an event covers, with no clock times: "17–18 March 2027". */
+export function formatSpan(startsAt: string, endsAt: string | null): string {
+  if (!endsAt || formatDay(startsAt) === formatDay(endsAt)) return formatDay(startsAt);
+  const a = new Date(startsAt);
+  const b = new Date(endsAt);
+  if (monthYear.format(a) === monthYear.format(b)) return `${dayNum.format(a)}–${dayNum.format(b)} ${monthYear.format(a)}`;
+  const sameYear = monthYear.format(a).slice(-4) === monthYear.format(b).slice(-4);
+  const left = sameYear ? `${dayNum.format(a)} ${monthOnly.format(a)}` : formatDay(startsAt);
+  return `${left} – ${formatDay(endsAt)}`;
+}
+
+/** "Day 1 · 17 Mar" becomes its parts, so the date can be set large. Null for any other label. */
+export function splitDayLabel(text: string): { label: string; num: string; month: string } | null {
+  const m = /^(.+?)\s·\s(\d{1,2})\s([A-Za-z]{3,9})$/.exec(text.trim());
+  return m ? { label: m[1], num: m[2], month: m[3] } : null;
+}

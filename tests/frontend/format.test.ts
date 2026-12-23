@@ -23,3 +23,27 @@ describe("formatting in India time", () => {
     expect(formatRange("2027-03-16T22:00:00.000Z", null)).toBe("17 March 2027, 3:30 am IST");
   });
 });
+
+import { formatSpan, splitDayLabel } from "@/frontend/format";
+
+describe("formatSpan: dates only, in India time", () => {
+  it("joins days in one month with an en dash and names the month once", () => {
+    expect(formatSpan("2027-03-16T22:00:00.000Z", "2027-03-18T12:30:00.000Z")).toBe("17–18 March 2027");
+  });
+  it("names both months when the event crosses one", () => {
+    expect(formatSpan("2027-02-27T10:00:00.000Z", "2027-03-01T10:00:00.000Z")).toBe("27 February – 1 March 2027");
+  });
+  it("gives one date for a one-day event or no end", () => {
+    expect(formatSpan("2027-03-16T22:00:00.000Z", "2027-03-17T18:27:00.000Z")).toBe("17 March 2027");
+    expect(formatSpan("2027-03-16T22:00:00.000Z", null)).toBe("17 March 2027");
+  });
+});
+
+describe("splitDayLabel", () => {
+  it("splits a programme label into the day and a big date", () => {
+    expect(splitDayLabel("Day 1 · 17 Mar")).toEqual({ label: "Day 1", num: "17", month: "Mar" });
+  });
+  it("returns null for a label that is not of that shape, so the page shows it plainly", () => {
+    expect(splitDayLabel("9:00 am")).toBeNull();
+  });
+});

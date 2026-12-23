@@ -83,7 +83,7 @@ All paths are under `{QUANTUM_API_BASE}/api/events/{slug}/external`. Every reque
 
 ```json
 { "ok": true, "title": "Quantathon 4.0", "startsAt": "2027-03-16T22:00:00.000Z",
-  "endsAt": "…", "venue": "TP / TP2", "registrationOpensAt": "…", "registrationClosesAt": "…",
+  "endsAt": "…", "venue": "TP / TP2", "brochureUrl": "…", "posterUrl": "…", "registrationOpensAt": "…", "registrationClosesAt": "…",
   "open": true, "reason": null, "teamSize": { "min": 2, "max": 4 }, "spotsLeft": null, "waitlist": false }
 ```
 
@@ -160,15 +160,17 @@ automatically: an organiser handles them on the main site.
 | `app/page.tsx` | Page layout and sections; reads the event; chooses form / closed notice / unavailable notice |
 | `app/layout.tsx` | Fonts (`next/font`), page title and description, theme colour, loads the CSS |
 | `app/theme.css` | Design tokens: colours, fonts, type scale, spacing |
-| `app/globals.css` | All styles |
+| `app/globals.css` | Base styles, buttons, registration form and footer |
+| `app/sections.css` | Hero (with the poster), about, tracks, programme, organisers |
 | `app/icon.svg` | Favicon |
 | `public/Quantathon_4.0_Brochure.pdf` | The brochure download. Replace the file (same name) when the brochure changes |
 
-The main site also serves the event's uploaded brochure at `https://sqcc.in/api/events/quantathon-4-0/brochure`, a fixed address that always returns the newest upload. The page may link there instead of the bundled PDF; that is a frontend choice and needs no backend change.
+The brochure and the poster are uploaded on the main site with the event. The state call returns `brochureUrl` and `posterUrl` (null when the event has none, or is not yet published), and this site shows them: the poster in the hero, the brochure as a button. The bundled PDF above is only the fallback. The main site serves the brochure at `https://sqcc.in/api/events/quantathon-4-0/brochure`, a fixed address that always returns the newest upload. The page may link there instead of the bundled PDF; that is a frontend choice and needs no backend change.
 | `.github/workflows/ci.yml` | Runs typecheck, tests and build on every pull request and push |
 | `frontend/content.ts` | The words: about, tracks, programme, organisers, FAQ, tagline. Empty list = section hidden in production; sample text appears only in `npm run dev` |
 | `frontend/format.ts` | Dates and times in India time (`formatDay`, `formatTime`, `formatRange`) |
 | `frontend/components/RegisterForm.tsx` | The registration form (dynamic member rows, errors, honeypot, Turnstile slot, success screen) |
+| `frontend/components/Glyph.tsx` | The small line drawings on the challenge-track tiles (decorative) |
 | `frontend/components/WaveField.tsx` | The animated hero background (canvas; still image with reduced motion) |
 
 ### Tests (`npm test`)

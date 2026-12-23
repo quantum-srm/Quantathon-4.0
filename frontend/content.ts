@@ -73,7 +73,7 @@ export const scheduleNote = "Tentative programme.";
  */
 export const brochure: { url: string; label: string } | null = {
   url: "/Quantathon_4.0_Brochure.pdf",
-  label: "Download the brochure (PDF)",
+  label: "Brochure (PDF)",
 };
 
 /** Chosen by the club for the event; it is also the page's description. */

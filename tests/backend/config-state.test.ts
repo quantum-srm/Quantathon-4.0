@@ -25,6 +25,15 @@ describe("parseState", () => {
     registrationOpensAt: null, registrationClosesAt: "2027-03-07T00:30:00.000Z", open: true,
     teamSize: { min: 2, max: 4 }, spotsLeft: null, waitlist: false,
   };
+  it("reads the brochure and poster addresses the main site gives, and nothing when they are missing", () => {
+    const files = { brochureUrl: "https://club.example/api/events/q/brochure", posterUrl: "https://club.example/api/events/q/poster" };
+    expect(parseState({ ...body, ...files })).toMatchObject(files);
+    expect(parseState(body)).toMatchObject({ brochureUrl: null, posterUrl: null });
+  });
+  it("drops an address that is not a plain http(s) link, so nothing odd reaches an img or a link", () => {
+    const r = parseState({ ...body, brochureUrl: "javascript:alert(1)", posterUrl: "data:image/png;base64,AAAA" });
+    expect(r).toMatchObject({ brochureUrl: null, posterUrl: null });
+  });
   it("reads a good answer", () => {
     expect(parseState(body)).toMatchObject({ title: "Quantathon 4.0", open: true, teamSize: { min: 2, max: 4 }, venue: "TP / TP2" });
   });

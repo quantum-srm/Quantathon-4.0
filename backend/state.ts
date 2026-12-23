@@ -3,6 +3,9 @@ export type EventState = {
   startsAt: string;
   endsAt: string | null;
   venue: string | null;
+  /** Where the main site serves the event's uploaded brochure and poster, when it has them. */
+  brochureUrl: string | null;
+  posterUrl: string | null;
   registrationOpensAt: string | null;
   registrationClosesAt: string | null;
   open: boolean;
@@ -21,11 +24,14 @@ export function parseState(body: unknown): EventState | null {
   const max = typeof size?.max === "number" ? size.max : null;
   if (typeof b.title !== "string" || typeof b.startsAt !== "string" || typeof b.open !== "boolean" || max === null) return null;
   const str = (v: unknown) => (typeof v === "string" ? v : null);
+  const link = (v: unknown) => (typeof v === "string" && /^https?:\/\/[^\s]+$/i.test(v) ? v : null);
   return {
     title: b.title,
     startsAt: b.startsAt,
     endsAt: str(b.endsAt),
     venue: str(b.venue),
+    brochureUrl: link(b.brochureUrl),
+    posterUrl: link(b.posterUrl),
     registrationOpensAt: str(b.registrationOpensAt),
     registrationClosesAt: str(b.registrationClosesAt),
     open: b.open,
