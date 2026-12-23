@@ -12,8 +12,8 @@
 
 const written = {
   about: [
-    "A two-day quantum computing hackathon from the Department of Computing Technologies at SRM Institute of Science and Technology, Kattankulathur, Chennai.",
     "Explore the next frontier of computing through ideas, algorithms and real-world problem solving.",
+    "A two-day quantum computing hackathon from the Department of Computing Technologies at SRM Institute of Science and Technology, Kattankulathur, Chennai.",
   ] as string[],
   tracks: [
     { name: "Quantum Algorithms", text: "Design quantum circuits and approaches for challenging computational problems." },
@@ -22,8 +22,8 @@ const written = {
     { name: "Quantum Optimisation", text: "Develop creative approaches to optimisation and scientific computing." },
   ] as { name: string; text: string }[],
   schedule: [
-    { time: "Day 1 · 17 Mar", title: "Inauguration, challenge briefing, ideation and solution development" },
-    { time: "Day 2 · 18 Mar", title: "Prototype refinement, presentations, evaluation and valedictory" },
+    { time: "Day 1, Wednesday · 17 March", title: "Inauguration, challenge briefing, ideation and solution development" },
+    { time: "Day 2, Thursday · 18 March", title: "Prototype refinement, presentations, evaluation and valedictory" },
   ] as { time: string; title: string; note?: string }[],
   organisers: [
     { role: "Convenor", names: ["Dr. M. Gayathri"] },
@@ -64,7 +64,10 @@ export const tracks = pick(written.tracks, SAMPLE.tracks);
 export const organisers = pick(written.organisers, SAMPLE.organisers);
 
 /** The brochure calls the programme tentative, so the page says so. */
-export const scheduleNote = "Tentative programme.";
+export const scheduleNote = "Tentative two-day programme.";
+
+/** The brochure calls the tracks proposed, so the page says so. */
+export const tracksNote = "Proposed challenge tracks";
 
 /**
  * The brochure. The file lives at public/Quantathon_4.0_Brochure.pdf. When the brochure changes,
@@ -76,5 +79,8 @@ export const brochure: { url: string; label: string } | null = {
   label: "Brochure (PDF)",
 };
 
-/** Chosen by the club for the event; it is also the page's description. */
-export const tagline = "Superposition of ideas. One qubit of glory.";
+/** The lines printed on the brochure and poster. */
+export const tagline = "Imagine. Innovate. Quantum.";
+export const kind = "Two-day quantum computing hackathon";
+export const statement = ["The edge of tomorrow.", "Build what comes next."];
+export const host = { institution: "SRM Institute of Science and Technology", department: "Department of Computing Technologies, Kattankulathur, Chennai" };

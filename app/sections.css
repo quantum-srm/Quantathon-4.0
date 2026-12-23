@@ -1,5 +1,31 @@
-/* Page layout: top bar links, hero with poster, about, tracks, programme, organisers.
-   Colours, fonts and sizes come from theme.css. */
+/* Page layout: top bar, hero, statement, about, tracks, programme, poster, organisers.
+   Colours, fonts and sizes come from theme.css. The look follows the event poster. */
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.label {
+  margin: 0 0 1.25rem;
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+}
+
+.mark {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.25rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 
 .bar-nav {
   display: flex;
@@ -26,101 +52,147 @@
   }
 }
 
-/* Hero ---------------------------------------------------------------------------------- */
+/* Hero: the poster, rebuilt for the web ------------------------------------------------- */
 
 .hero {
   position: relative;
   min-height: 100svh;
-  display: flex;
-  align-items: center;
+  display: grid;
+  align-content: start;
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+  padding: 5.5rem var(--gutter) 0;
   overflow: hidden;
-  padding: 6.5rem var(--gutter) clamp(2.5rem, 7vh, 5rem);
   isolation: isolate;
-}
-
-.wave {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -2;
-}
-
-.scrim {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
   background:
-    linear-gradient(90deg, rgb(11 18 16 / 0.92) 0%, rgb(11 18 16 / 0.7) 42%, rgb(11 18 16 / 0.12) 80%),
-    linear-gradient(to top, var(--bg) 0%, transparent 24%);
+    radial-gradient(60% 40% at 62% 46%, rgb(255 106 46 / 0.22), transparent 70%),
+    radial-gradient(90% 50% at 50% 100%, rgb(255 90 30 / 0.28), transparent 70%),
+    var(--bg);
 }
 
-.hero-grid {
-  width: 100%;
-  max-width: 78rem;
-  margin: 0 auto;
+.host {
   display: grid;
-  gap: 2.5rem;
-  align-items: center;
+  gap: 0.1rem;
+  font-size: var(--step--1);
+  line-height: 1.35;
 }
 
-.has-poster .hero-grid {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-@media (min-width: 64rem) {
-  .has-poster .hero-grid {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-    gap: clamp(2rem, 5vw, 5rem);
-  }
-}
-
-.hero-copy {
-  display: grid;
-  gap: 1.4rem;
-  justify-items: start;
-}
-
-.presents {
+.host span {
   color: var(--muted);
 }
 
 .hero h1 {
+  display: grid;
+  gap: 0;
+}
+
+.word {
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: clamp(3.4rem, 17.6vw, 17rem);
+  line-height: 0.95;
+  letter-spacing: 0.005em;
+  color: var(--text);
+  text-align: center;
+}
+
+.ver.art {
+  --art-h: clamp(13rem, 38vw, 31rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--art-h);
+  margin-top: clamp(0.75rem, 2.5vw, 2.5rem);
+}
+
+/* The 4 is black against the glow, edged in light like the poster's. */
+.four {
+  font-family: var(--font-display);
+  /* Anton digits are about 0.9em tall; this makes the 4 as tall as the eclipse beside it. */
+  font-size: calc(var(--art-h) / 0.9);
+  line-height: 0.74;
+  color: #000;
+  margin-right: -0.04em;
+  text-shadow:
+    0 0 0.012em #ffd7ac,
+    0 0 0.05em #ff8a3d,
+    0 0 0.18em rgb(255 90 30 / 0.75),
+    0 0 0.4em rgb(255 70 20 / 0.45);
+}
+
+.orb {
+  display: block;
+  height: 100%;
+  aspect-ratio: 1;
+}
+
+.eclipse {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.eclipse .corona {
+  transform-origin: 200px 200px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .eclipse.live .corona {
+    animation: breathe 6s ease-in-out infinite;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.8;
+    transform: scale(1.04);
+  }
+}
+
+.ver.text {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 12vw, 9rem);
+  color: var(--accent);
+  text-align: center;
+}
+
+.lines {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 0.26em;
-  font-size: clamp(3.4rem, 11vw, 7rem);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 0.9;
-}
-
-.hero h1 .ver {
-  color: var(--accent);
-}
-
-.tagline {
-  font-family: var(--font-display);
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
   font-size: var(--step-1);
-  line-height: 1.25;
-  max-width: 26ch;
+  font-weight: 500;
+}
+
+.lines .tag {
+  color: var(--text);
 }
 
 .when {
   display: grid;
-  gap: 0.15rem;
-  padding-left: 1rem;
-  border-left: 3px solid var(--violet);
+  gap: 0.5rem;
+  margin-top: clamp(0.5rem, 2vw, 1.5rem);
 }
 
 .when-date {
   font-family: var(--font-display);
-  font-size: var(--step-1);
-  font-weight: 700;
+  text-transform: uppercase;
+  font-size: clamp(2.6rem, 11.6vw, 11rem);
+  line-height: 0.95;
 }
 
-.when-venue {
+.when-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+  font-size: var(--step-1);
+  font-weight: 500;
+}
+
+.when-meta span:last-child:not(:first-child) {
   color: var(--muted);
 }
 
@@ -128,7 +200,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.9rem;
-  margin-top: 0.4rem;
+  margin-top: clamp(1rem, 3vw, 2rem);
 }
 
 .deadline {
@@ -136,60 +208,47 @@
   font-size: var(--step--1);
 }
 
-/* The poster is shown at a fixed height, whatever shape the image is. */
-.poster {
-  margin: 0;
-  justify-self: center;
+/* The planet's edge, lit from behind the eclipse */
+.horizon {
   position: relative;
-}
-
-.poster::before {
-  content: "";
-  position: absolute;
-  inset: 0.9rem -0.9rem -0.9rem 0.9rem;
-  border: 1px solid var(--violet);
-  border-radius: 10px;
-  opacity: 0.55;
-}
-
-.poster img {
-  position: relative;
-  display: block;
-  height: min(56svh, 34rem);
-  width: auto;
-  max-width: 100%;
-  object-fit: contain;
-  border-radius: 8px;
+  z-index: -1;
+  width: 170%;
+  margin: clamp(1.5rem, 5vw, 4rem) 0 0 -35%;
+  height: clamp(4rem, 12vw, 9rem);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: linear-gradient(#0c0907, #050505 70%);
   box-shadow:
-    0 0 0 1px var(--line-strong),
-    0 1.5rem 4rem -1rem rgb(0 0 0 / 0.7),
-    0 0 6rem -1.5rem rgb(94 234 212 / 0.35);
+    0 -2px 3px #ffb27a,
+    0 -8px 28px rgb(255 120 50 / 0.8),
+    0 -30px 120px rgb(255 80 20 / 0.45);
 }
 
-@media (min-width: 64rem) {
-  .poster img {
-    height: min(72svh, 44rem);
-  }
+/* Statement band, with the corona arc from the brochure's second page */
+.statement {
+  position: relative;
+  padding: clamp(4rem, 10vw, 8rem) var(--gutter);
+  text-align: center;
+  background: radial-gradient(70% 90% at 50% -10%, rgb(255 106 46 / 0.35), transparent 70%);
 }
 
-@media (hover: none) {
-  .poster {
-    justify-self: start;
-  }
+.statement p {
+  display: grid;
+  margin: 0 auto;
+  max-width: 14ch;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  font-size: clamp(2.6rem, 8.5vw, 7.5rem);
+  line-height: 1;
+  text-wrap: balance;
+  max-width: none;
 }
 
 /* Sections ------------------------------------------------------------------------------ */
 
 .block {
-  padding: clamp(3.5rem, 9vw, 7rem) var(--gutter);
-  max-width: 78rem;
+  padding: clamp(3rem, 8vw, 6.5rem) var(--gutter);
+  max-width: 82rem;
   margin: 0 auto;
-}
-
-.block h2 {
-  font-size: var(--step-2);
-  letter-spacing: -0.02em;
-  margin-bottom: 1.5rem;
 }
 
 .band {
@@ -197,29 +256,23 @@
   border-block: 1px solid var(--line);
 }
 
-.section-note {
-  margin: -0.75rem 0 1.75rem;
+.block h2:not(.label) {
+  font-size: var(--step-2);
+  text-transform: uppercase;
+  margin-bottom: 1.25rem;
 }
 
-/* About: a short statement, large, with the rest beside it */
 .about {
   display: grid;
-  gap: 1rem 4rem;
-}
-
-.about .side-title {
-  color: var(--accent);
-  font-size: var(--step-0);
-  letter-spacing: 0.02em;
-  margin: 0.6rem 0 0;
+  gap: 0.5rem 4rem;
 }
 
 .about-lead {
-  font-family: var(--font-display);
-  font-size: clamp(1.6rem, 1.1rem + 2.2vw, 2.75rem);
-  line-height: 1.15;
-  letter-spacing: -0.015em;
-  max-width: 28ch;
+  font-size: clamp(1.5rem, 1rem + 2vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  max-width: 30ch;
 }
 
 .about-more {
@@ -234,141 +287,81 @@
   }
 }
 
-/* Tracks: unequal tiles, each with a small drawing */
+/* Tracks: rules and type, as on the poster */
 .tracks {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 1rem;
+  gap: 2rem 2.5rem;
 }
 
-.track {
-  --tile-bg: var(--field);
-  --tint: var(--accent);
-  position: relative;
-  min-height: 15rem;
-  display: grid;
-  align-content: end;
-  gap: 0.5rem;
-  padding: 1.5rem;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background:
-    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--tint) 22%, transparent), transparent 60%),
-    var(--tile-bg);
-  overflow: hidden;
+.tracks li {
+  border-top: 2px solid var(--accent);
+  padding-top: 0.9rem;
 }
 
-.track.t1,
-.track.t2 {
-  --tint: var(--violet);
-}
-
-.glyph {
-  position: absolute;
-  top: 1.25rem;
-  right: 1.25rem;
-  width: clamp(4.5rem, 9vw, 6.5rem);
-  height: auto;
-  color: var(--tint);
-  opacity: 0.9;
-}
-
-.track h3 {
+.tracks h3 {
+  font-family: var(--font-body);
   font-size: var(--step-1);
-  line-height: 1.1;
-  max-width: 16ch;
+  font-weight: 700;
+  line-height: 1.15;
+  margin-bottom: 0.4rem;
 }
 
-.track p {
+.tracks p {
   color: var(--muted);
-  max-width: 38ch;
+  max-width: 30ch;
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 40rem) {
   .tracks {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-  }
-  .track {
-    min-height: 17rem;
-    grid-column: span 6;
-  }
-  .track.t0,
-  .track.t3 {
-    grid-column: span 7;
-  }
-  .track.t1,
-  .track.t2 {
-    grid-column: span 5;
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
-/* Programme: each day is a big date and what happens */
+@media (min-width: 64rem) {
+  .tracks {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Programme: each day is a large date */
 .days {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 1.25rem;
+  gap: 2.5rem 3rem;
 }
 
-.day {
+.days li {
   display: grid;
-  gap: 0.75rem 2rem;
-  align-items: center;
-  padding: 1.5rem;
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  gap: 0.35rem;
+  align-content: start;
 }
 
 .day-date {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.day-num {
   font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(3.5rem, 8vw, 5.5rem);
-  line-height: 0.85;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
-
-.day-meta {
-  display: grid;
-  line-height: 1.2;
-  color: var(--muted);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: var(--step--1);
+  font-size: clamp(3.5rem, 9vw, 7rem);
+  line-height: 0.95;
 }
 
-.day-meta b {
-  color: var(--text);
-  font-family: var(--font-display);
-  font-size: var(--step-0);
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.day-plain {
-  color: var(--accent);
+.day-label {
   font-weight: 700;
 }
 
 .day-title {
   font-size: var(--step-1);
-  line-height: 1.25;
-  max-width: 34ch;
+  line-height: 1.3;
+  max-width: 28ch;
+  color: var(--muted);
 }
 
 .day-title small {
   display: block;
   margin-top: 0.3rem;
-  color: var(--muted);
   font-size: var(--step--1);
 }
 
@@ -376,12 +369,76 @@
   .days {
     grid-template-columns: 1fr 1fr;
   }
-  .day {
-    grid-template-columns: 1fr;
-    align-items: start;
-    gap: 1.25rem;
-    padding: 2rem;
+}
+
+/* The poster, at a fixed height */
+.poster-block {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+}
+
+.poster {
+  margin: 0;
+}
+
+.poster img {
+  display: block;
+  height: min(78svh, 46rem);
+  width: auto;
+  max-width: 100%;
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 1px var(--line-strong),
+    0 2rem 5rem -1.5rem rgb(0 0 0 / 0.9),
+    0 0 7rem -2rem rgb(255 106 46 / 0.5);
+}
+
+.files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+}
+
+.files a {
+  display: grid;
+  gap: 0.2rem;
+  padding: 1.25rem 1.5rem;
+  border-top: 2px solid var(--accent);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.files a:hover {
+  background: #15110e;
+}
+
+.files b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--step-1);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.files span {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+@media (min-width: 40rem) {
+  .files {
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
   }
+}
+
+.register-panel :is(h3, legend) {
+  font-family: var(--font-body);
+  letter-spacing: 0;
 }
 
 /* Questions */
@@ -409,42 +466,36 @@
   max-width: 60ch;
 }
 
-/* Organisers */
+/* Organisers, set like the brochure's last block */
 .organisers {
-  display: grid;
-  gap: 1rem 4rem;
-  padding-block: clamp(2.5rem, 6vw, 4.5rem);
-  border-top: 1px solid var(--line);
-}
-
-.organisers .side-title {
-  color: var(--accent);
-  font-size: var(--step-0);
-  letter-spacing: 0.02em;
-  margin: 0;
+  border-top: 2px solid var(--accent);
+  margin-top: 1rem;
+  padding-block: clamp(2rem, 5vw, 3.5rem);
 }
 
 .organisers dl {
   margin: 0;
   display: grid;
-  gap: 1.25rem 3rem;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, max-content));
+  gap: 1.5rem 4rem;
+}
+
+@media (min-width: 40rem) {
+  .organisers dl {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .organisers dt {
-  color: var(--muted);
+  color: var(--accent);
   font-size: var(--step--1);
+  font-weight: 700;
+  margin-bottom: 0.4rem;
 }
 
 .organisers dd {
   margin: 0;
-  font-family: var(--font-display);
+  display: grid;
+  gap: 0.2rem;
   font-size: var(--step-1);
-  font-weight: 600;
-}
-
-@media (min-width: 56rem) {
-  .organisers {
-    grid-template-columns: 10rem 1fr;
-  }
+  font-weight: 700;
 }

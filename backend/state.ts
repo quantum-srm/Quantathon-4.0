@@ -6,6 +6,8 @@ export type EventState = {
   /** Where the main site serves the event's uploaded brochure and poster, when it has them. */
   brochureUrl: string | null;
   posterUrl: string | null;
+  /** Whether the poster can be shown as a picture ("image") or only linked ("pdf"). */
+  posterType: "image" | "pdf" | null;
   registrationOpensAt: string | null;
   registrationClosesAt: string | null;
   open: boolean;
@@ -32,6 +34,7 @@ export function parseState(body: unknown): EventState | null {
     venue: str(b.venue),
     brochureUrl: link(b.brochureUrl),
     posterUrl: link(b.posterUrl),
+    posterType: b.posterType === "image" || b.posterType === "pdf" ? b.posterType : null,
     registrationOpensAt: str(b.registrationOpensAt),
     registrationClosesAt: str(b.registrationClosesAt),
     open: b.open,

@@ -47,3 +47,15 @@ describe("splitDayLabel", () => {
     expect(splitDayLabel("9:00 am")).toBeNull();
   });
 });
+
+import { formatWeekdays } from "@/frontend/format";
+
+describe("formatWeekdays", () => {
+  it("names two consecutive days with 'and'", () => {
+    expect(formatWeekdays("2027-03-16T22:00:00.000Z", "2027-03-18T12:30:00.000Z")).toBe("Wednesday and Thursday");
+  });
+  it("names one day, and a longer run with 'to'", () => {
+    expect(formatWeekdays("2027-03-16T22:00:00.000Z", null)).toBe("Wednesday");
+    expect(formatWeekdays("2027-03-16T22:00:00.000Z", "2027-03-19T12:30:00.000Z")).toBe("Wednesday to Friday");
+  });
+});

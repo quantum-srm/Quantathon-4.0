@@ -46,7 +46,7 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--violet);
+  outline: 3px solid var(--orbit);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -66,7 +66,7 @@ a {
   align-items: center;
   justify-content: space-between;
   padding: 0.9rem var(--gutter);
-  background: linear-gradient(to bottom, rgb(11 18 16 / 0.85), transparent);
+  background: linear-gradient(to bottom, rgb(5 5 5 / 0.85), transparent);
 }
 
 .mark {
@@ -97,7 +97,7 @@ a {
 
 .mark-dots i + i {
   left: 0.6rem;
-  border-color: var(--violet);
+  border-color: var(--orbit);
 }
 
 .bar-link {
@@ -138,8 +138,8 @@ a {
 
 .btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  background: #8ff3e3;
-  border-color: #8ff3e3;
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 .btn:disabled {
@@ -159,7 +159,7 @@ a {
 }
 
 .btn.ghost:hover:not(:disabled) {
-  background: rgb(94 234 212 / 0.12);
+  background: rgb(255 106 46 / 0.14);
   border-color: var(--accent);
 }
 
@@ -221,7 +221,7 @@ a {
 
 .note {
   margin-top: 1.25rem;
-  color: var(--violet);
+  color: var(--orbit);
   font-weight: 700;
 }
 
@@ -265,7 +265,7 @@ a {
 
 .done-mark span + span {
   left: 1.2rem;
-  border-color: var(--violet);
+  border-color: var(--orbit);
 }
 
 /* Form --------------------------------------------------------------------------------- */
@@ -342,7 +342,7 @@ input[aria-invalid="true"] {
 
 .tag {
   margin-left: 0.4rem;
-  color: var(--violet);
+  color: var(--orbit);
   font-family: var(--font-body);
   font-weight: 400;
   font-size: var(--step--1);

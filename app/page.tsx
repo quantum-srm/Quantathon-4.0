@@ -1,8 +1,7 @@
-import { Glyph } from "@/frontend/components/Glyph";
+import { Eclipse } from "@/frontend/components/Eclipse";
 import { RegisterForm } from "@/frontend/components/RegisterForm";
-import { WaveField } from "@/frontend/components/WaveField";
-import { about, brochure, faq, organisers, schedule, scheduleNote, tagline, tracks } from "@/frontend/content";
-import { formatDay, formatSpan, splitDayLabel } from "@/frontend/format";
+import { about, brochure, faq, host, kind, organisers, schedule, scheduleNote, statement, tagline, tracks, tracksNote } from "@/frontend/content";
+import { formatDay, formatSpan, formatWeekdays, splitDayLabel } from "@/frontend/format";
 import type { EventState } from "@/backend/state";
 import { getEventState } from "@/backend/state-server";
 
@@ -36,6 +35,8 @@ export default async function Home() {
   const cut = title.lastIndexOf(" ");
   const name = cut > 0 ? title.slice(0, cut) : title;
   const version = cut > 0 ? title.slice(cut + 1) : "";
+  // "4.0" is drawn as the poster draws it: a large 4 and the eclipse for the 0. Any other version is plain text.
+  const poster40 = version === "4.0";
 
   // The brochure and poster are uploaded on the main site with the event; this page only shows them.
   const posterUrl = state?.posterUrl ?? null;
@@ -46,10 +47,6 @@ export default async function Home() {
     <>
       <header className="bar">
         <a href="#top" className="mark" aria-label={`${title}, top of page`}>
-          <span className="mark-dots" aria-hidden="true">
-            <i />
-            <i />
-          </span>
           {title}
         </a>
         <nav className="bar-nav" aria-label="Sections">
@@ -62,53 +59,70 @@ export default async function Home() {
       </header>
 
       <main id="top">
-        <section className={`hero${posterUrl ? " has-poster" : ""}`} aria-labelledby="title">
-          <WaveField />
-          <div className="scrim" aria-hidden="true" />
-          <div className="hero-grid">
-            <div className="hero-copy">
-              <p className="presents">SRM Quantum Computing Club presents</p>
-              <h1 id="title">
-                <span className="rise r1">{name}</span>
-                {version && <span className="rise r2 ver">{version}</span>}
-              </h1>
-              <p className="tagline rise r3">{tagline}</p>
+        <section className="hero" aria-labelledby="title">
+          <p className="host rise r1">
+            <b>{host.institution}</b>
+            <span>{host.department}</span>
+          </p>
 
-              {state && (
-                <p className="when rise r4">
-                  <span className="when-date">{formatSpan(state.startsAt, state.endsAt)}</span>
-                  {state.venue && <span className="when-venue">{state.venue}</span>}
-                </p>
-              )}
+          <h1 id="title">
+            <span className="word rise r1">{name}</span>
+            {poster40 ? (
+              <span className="ver art" aria-hidden="true">
+                <span className="four rise r2">4</span>
+                <span className="orb rise r3">
+                  <Eclipse />
+                </span>
+              </span>
+            ) : (
+              version && <span className="ver text rise r2">{version}</span>
+            )}
+            {poster40 && <span className="sr">{version}</span>}
+          </h1>
 
-              <div className="cta rise r5">
-                <a href="#register" className="btn big">
-                  Register your team
-                </a>
-                {brochureHref && (
-                  <a href={brochureHref} className="btn ghost big" target="_blank" rel="noopener">
-                    {brochure?.label ?? "Brochure (PDF)"}
-                  </a>
-                )}
-              </div>
-              {state?.registrationClosesAt && state.open && (
-                <p className="deadline rise r5">Registration closes on {formatDay(state.registrationClosesAt)}.</p>
-              )}
-            </div>
+          <p className="lines rise r3">
+            <span>{kind}</span>
+            <span className="tag">{tagline}</span>
+          </p>
 
-            {posterUrl && (
-              <figure className="poster rise r3">
-                {/* From the main site, where the organisers upload it with the event. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={posterUrl} alt={`${title} poster`} />
-              </figure>
+          {state && (
+            <p className="when rise r4">
+              <span className="when-date">{formatSpan(state.startsAt, state.endsAt)}</span>
+              <span className="when-meta">
+                <span>{formatWeekdays(state.startsAt, state.endsAt)}</span>
+                {state.venue && <span>{state.venue}</span>}
+              </span>
+            </p>
+          )}
+
+          <div className="cta rise r5">
+            <a href="#register" className="btn big">
+              Register your team
+            </a>
+            {brochureHref && (
+              <a href={brochureHref} className="btn ghost big" target="_blank" rel="noopener">
+                {brochure?.label ?? "Brochure"}
+              </a>
             )}
           </div>
+          {state?.registrationClosesAt && state.open && (
+            <p className="deadline rise r5">Registration closes on {formatDay(state.registrationClosesAt)}.</p>
+          )}
+
+          <div className="horizon" aria-hidden="true" />
+        </section>
+
+        <section className="statement" aria-label="Our promise">
+          <p>
+            {statement.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </p>
         </section>
 
         {about.length > 0 && (
           <section className="block about" aria-labelledby="about-h">
-            <h2 id="about-h" className="side-title">
+            <h2 id="about-h" className="label">
               About
             </h2>
             <div className="about-body">
@@ -123,43 +137,42 @@ export default async function Home() {
         )}
 
         {tracks.length > 0 && (
-          <section id="tracks" className="band" aria-labelledby="tracks-h">
-            <div className="block">
-              <h2 id="tracks-h">Challenge tracks</h2>
-              <ul className="tracks">
-                {tracks.map((t, i) => (
-                  <li key={i} className={`track t${i % 4}`}>
-                    <Glyph index={i} />
-                    <h3>{t.name}</h3>
-                    <p>{t.text}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <section id="tracks" className="block" aria-labelledby="tracks-h">
+            <h2 id="tracks-h" className="label">
+              {tracksNote}
+            </h2>
+            <ul className="tracks">
+              {tracks.map((t, i) => (
+                <li key={i}>
+                  <h3>{t.name}</h3>
+                  <p>{t.text}</p>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 
         {schedule.length > 0 && (
           <section id="programme" className="block" aria-labelledby="schedule-h">
-            <h2 id="schedule-h">Programme</h2>
-            <p className="muted section-note">{scheduleNote}</p>
+            <h2 id="schedule-h" className="label">
+              {scheduleNote}
+            </h2>
             <ol className="days">
               {schedule.map((s, i) => {
                 const day = splitDayLabel(s.time);
                 return (
-                  <li key={i} className="day">
+                  <li key={i}>
                     {day ? (
-                      <div className="day-date" aria-label={`${day.label}, ${day.num} ${day.month}`}>
-                        <span className="day-num" aria-hidden="true">
-                          {day.num}
-                        </span>
-                        <span className="day-meta" aria-hidden="true">
-                          {day.month}
-                          <b>{day.label}</b>
-                        </span>
-                      </div>
+                      <>
+                        <p className="day-date" aria-label={`${day.num} ${day.month}`}>
+                          <span aria-hidden="true">
+                            {day.num} {day.month}
+                          </span>
+                        </p>
+                        <p className="day-label">{day.label}</p>
+                      </>
                     ) : (
-                      <time className="day-plain">{s.time}</time>
+                      <p className="day-label">{s.time}</p>
                     )}
                     <p className="day-title">
                       {s.title}
@@ -172,7 +185,36 @@ export default async function Home() {
           </section>
         )}
 
-        <section id="register" className="band register-band" aria-labelledby="register-h">
+        {(posterUrl || brochureHref) && (
+          <section className="block poster-block" aria-label="Poster and brochure">
+            {posterUrl && state?.posterType !== "pdf" && (
+              <figure className="poster">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={posterUrl} alt={`${title} poster`} loading="lazy" />
+              </figure>
+            )}
+            <ul className="files">
+              {posterUrl && (
+                <li>
+                  <a href={posterUrl} target="_blank" rel="noopener">
+                    <b>Poster</b>
+                    <span>{state?.posterType === "pdf" ? "Open the poster (PDF)" : "Open the poster full size"}</span>
+                  </a>
+                </li>
+              )}
+              {brochureHref && (
+                <li>
+                  <a href={brochureHref} target="_blank" rel="noopener">
+                    <b>Brochure</b>
+                    <span>Read or download the brochure</span>
+                  </a>
+                </li>
+              )}
+            </ul>
+          </section>
+        )}
+
+        <section id="register" className="band" aria-labelledby="register-h">
           <div className="block register">
             <div className="register-intro">
               <h2 id="register-h">Register your team</h2>
@@ -214,7 +256,9 @@ export default async function Home() {
 
         {faq.length > 0 && (
           <section className="block" aria-labelledby="faq-h">
-            <h2 id="faq-h">Questions</h2>
+            <h2 id="faq-h" className="label">
+              Questions
+            </h2>
             <div className="faq">
               {faq.map((f, i) => (
                 <details key={i}>
@@ -228,15 +272,12 @@ export default async function Home() {
       </main>
 
       {organisers.length > 0 && (
-        <section className="block organisers" aria-labelledby="org-h">
-          <h2 id="org-h" className="side-title">
-            Organisers
-          </h2>
+        <section className="block organisers" aria-label="Organisers">
           <dl>
             {organisers.map((o, i) => (
               <div key={i}>
                 <dt>{o.role}</dt>
-                <dd>{o.names.join(" · ")}</dd>
+                <dd>{o.names.map((n) => <span key={n}>{n}</span>)}</dd>
               </div>
             ))}
           </dl>
@@ -249,7 +290,7 @@ export default async function Home() {
           <a href={CLUB_URL} rel="noopener">
             SRM Quantum Computing Club
           </a>
-          .
+          . Challenge tracks are proposed and the programme is tentative.
         </p>
       </footer>
     </>

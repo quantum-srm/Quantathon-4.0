@@ -170,8 +170,7 @@ The brochure and the poster are uploaded on the main site with the event. The st
 | `frontend/content.ts` | The words: about, tracks, programme, organisers, FAQ, tagline. Empty list = section hidden in production; sample text appears only in `npm run dev` |
 | `frontend/format.ts` | Dates and times in India time (`formatDay`, `formatTime`, `formatRange`) |
 | `frontend/components/RegisterForm.tsx` | The registration form (dynamic member rows, errors, honeypot, Turnstile slot, success screen) |
-| `frontend/components/Glyph.tsx` | The small line drawings on the challenge-track tiles (decorative) |
-| `frontend/components/WaveField.tsx` | The animated hero background (canvas; still image with reduced motion) |
+| `frontend/components/Eclipse.tsx` | The eclipse and orbit artwork in the hero (decorative SVG) |
 
 ### Tests (`npm test`)
 

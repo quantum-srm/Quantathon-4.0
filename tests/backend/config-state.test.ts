@@ -30,6 +30,12 @@ describe("parseState", () => {
     expect(parseState({ ...body, ...files })).toMatchObject(files);
     expect(parseState(body)).toMatchObject({ brochureUrl: null, posterUrl: null });
   });
+  it("reads whether the poster is an image or a PDF, and ignores any other value", () => {
+    expect(parseState({ ...body, posterType: "pdf" })).toMatchObject({ posterType: "pdf" });
+    expect(parseState({ ...body, posterType: "image" })).toMatchObject({ posterType: "image" });
+    expect(parseState({ ...body, posterType: "<script>" })).toMatchObject({ posterType: null });
+    expect(parseState(body)).toMatchObject({ posterType: null });
+  });
   it("drops an address that is not a plain http(s) link, so nothing odd reaches an img or a link", () => {
     const r = parseState({ ...body, brochureUrl: "javascript:alert(1)", posterUrl: "data:image/png;base64,AAAA" });
     expect(r).toMatchObject({ brochureUrl: null, posterUrl: null });

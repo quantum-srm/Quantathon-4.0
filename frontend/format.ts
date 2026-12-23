@@ -45,3 +45,15 @@ export function splitDayLabel(text: string): { label: string; num: string; month
   const m = /^(.+?)\s·\s(\d{1,2})\s([A-Za-z]{3,9})$/.exec(text.trim());
   return m ? { label: m[1], num: m[2], month: m[3] } : null;
 }
+
+const weekday = new Intl.DateTimeFormat("en-IN", { timeZone: ZONE, weekday: "long" });
+const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** The weekdays an event covers, in India time: "Wednesday and Thursday", "Wednesday to Friday". */
+export function formatWeekdays(startsAt: string, endsAt: string | null): string {
+  const a = new Date(startsAt);
+  if (!endsAt || dayKey.format(a) === dayKey.format(new Date(endsAt))) return weekday.format(a);
+  const b = new Date(endsAt);
+  const days = Math.round((Date.parse(dayKey.format(b)) - Date.parse(dayKey.format(a))) / 86_400_000);
+  return days === 1 ? `${weekday.format(a)} and ${weekday.format(b)}` : `${weekday.format(a)} to ${weekday.format(b)}`;
+}
