@@ -1,0 +1,25 @@
+/* Colours, fonts and sizes. Change these freely: everything else reads them. */
+:root {
+  --bg: #0b1210;
+  --surface: #141f1b;
+  --field: #0f1814;
+  --line: rgb(232 239 233 / 0.16);
+  --line-strong: rgb(232 239 233 / 0.32);
+  --text: #e8efe9;
+  --muted: #a9b9b0;
+  --accent: #5eead4;
+  --accent-ink: #06201c;
+  --violet: #a78bfa;
+  --danger: #ff9b92;
+
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+
+  --step--1: clamp(0.875rem, 0.85rem + 0.1vw, 0.95rem);
+  --step-0: clamp(1rem, 0.97rem + 0.15vw, 1.0625rem);
+  --step-1: clamp(1.25rem, 1.1rem + 0.7vw, 1.6rem);
+  --step-2: clamp(1.75rem, 1.4rem + 1.6vw, 2.75rem);
+
+  --gutter: clamp(1.25rem, 5vw, 4rem);
+  --z-bar: 20;
+}

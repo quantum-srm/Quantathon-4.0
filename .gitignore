@@ -1,0 +1,12 @@
+node_modules
+.next
+.env
+.env.local
+.env.*.local
+next-env.d.ts
+*.tsbuildinfo
+AGENTS.md
+CLAUDE.md
+.claude
+.agents
+.playwright-mcp
