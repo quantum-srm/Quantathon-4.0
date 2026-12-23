@@ -1,3 +1,4 @@
+import { PdfPreview } from "@/frontend/components/PdfPreview";
 import { Eclipse } from "@/frontend/components/Eclipse";
 import { RegisterForm } from "@/frontend/components/RegisterForm";
 import { about, brochure, faq, host, kind, organisers, schedule, scheduleNote, statement, tagline, tracks, tracksNote } from "@/frontend/content";
@@ -40,7 +41,7 @@ export default async function Home() {
 
   // The brochure and poster are uploaded on the main site with the event; this page only shows them.
   const posterUrl = state?.posterUrl ?? null;
-  const brochureHref = state?.brochureUrl ?? brochure?.url ?? null;
+  const brochureHref = state?.brochureUrl ?? null;
   const [lead, ...restAbout] = about;
 
   return (
@@ -101,7 +102,7 @@ export default async function Home() {
             </a>
             {brochureHref && (
               <a href={brochureHref} className="btn ghost big" target="_blank" rel="noopener">
-                {brochure?.label ?? "Brochure"}
+                {brochure.label}
               </a>
             )}
           </div>
@@ -187,10 +188,14 @@ export default async function Home() {
 
         {(posterUrl || brochureHref) && (
           <section className="block poster-block" aria-label="Poster and brochure">
-            {posterUrl && state?.posterType !== "pdf" && (
+            {posterUrl && (
               <figure className="poster">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={posterUrl} alt={`${title} poster`} loading="lazy" />
+                {state?.posterType === "pdf" ? (
+                  <PdfPreview url={posterUrl} title={`${title} poster`} />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={posterUrl} alt={`${title} poster`} loading="lazy" />
+                )}
               </figure>
             )}
             <ul className="files">

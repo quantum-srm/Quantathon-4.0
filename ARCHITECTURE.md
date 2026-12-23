@@ -163,9 +163,9 @@ automatically: an organiser handles them on the main site.
 | `app/globals.css` | Base styles, buttons, registration form and footer |
 | `app/sections.css` | Hero (with the poster), about, tracks, programme, organisers |
 | `app/icon.svg` | Favicon |
-| `public/Quantathon_4.0_Brochure.pdf` | The brochure download. Replace the file (same name) when the brochure changes |
+| `frontend/components/PdfPreview.tsx` | Draws a page of a PDF poster as a picture in the visitor's browser (pdf.js). Needs the main site to allow cross-site reads of the file, which it does |
 
-The brochure and the poster are uploaded on the main site with the event. The state call returns `brochureUrl` and `posterUrl` (null when the event has none, or is not yet published), and this site shows them: the poster in the hero, the brochure as a button. The bundled PDF above is only the fallback. The main site serves the brochure at `https://sqcc.in/api/events/quantathon-4-0/brochure`, a fixed address that always returns the newest upload. The page may link there instead of the bundled PDF; that is a frontend choice and needs no backend change.
+The brochure and the poster are uploaded on the main site with the event. The state call returns `brochureUrl` and `posterUrl` (null when the event has none, or is not yet published), and this site shows them: the poster in the hero, the brochure as a button. The main site serves the brochure at `https://sqcc.in/api/events/quantathon-4-0/brochure`, a fixed address that always returns the newest upload. The page may link there instead of the bundled PDF; that is a frontend choice and needs no backend change.
 | `.github/workflows/ci.yml` | Runs typecheck, tests and build on every pull request and push |
 | `frontend/content.ts` | The words: about, tracks, programme, organisers, FAQ, tagline. Empty list = section hidden in production; sample text appears only in `npm run dev` |
 | `frontend/format.ts` | Dates and times in India time (`formatDay`, `formatTime`, `formatRange`) |

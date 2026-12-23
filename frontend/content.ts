@@ -69,15 +69,8 @@ export const scheduleNote = "Tentative two-day programme.";
 /** The brochure calls the tracks proposed, so the page says so. */
 export const tracksNote = "Proposed challenge tracks";
 
-/**
- * The brochure. The file lives at public/Quantathon_4.0_Brochure.pdf. When the brochure changes,
- * replace that file with the new one, keeping the same name: the link below keeps working and
- * nothing else needs editing. Set `brochure` to null to hide the link.
- */
-export const brochure: { url: string; label: string } | null = {
-  url: "/Quantathon_4.0_Brochure.pdf",
-  label: "Brochure (PDF)",
-};
+/** The brochure button's label. The file itself is uploaded on the main site with the event; the button shows only once it exists. */
+export const brochure = { label: "Brochure" };
 
 /** The lines printed on the brochure and poster. */
 export const tagline = "Imagine. Innovate. Quantum.";

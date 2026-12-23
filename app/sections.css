@@ -382,7 +382,8 @@
   margin: 0;
 }
 
-.poster img {
+.poster img,
+.poster .pdf-canvas {
   display: block;
   height: min(78svh, 46rem);
   width: auto;
@@ -392,6 +393,22 @@
     0 0 0 1px var(--line-strong),
     0 2rem 5rem -1.5rem rgb(0 0 0 / 0.9),
     0 0 7rem -2rem rgb(255 106 46 / 0.5);
+}
+
+.poster .pdf-canvas {
+  width: auto;
+  max-width: 100%;
+  transition: opacity 0.4s;
+}
+
+.poster .pdf-canvas.is-loading {
+  opacity: 0;
+  min-height: 30rem;
+  width: min(100%, 24rem);
+}
+
+.pdf-fallback {
+  color: var(--accent);
 }
 
 .files {
