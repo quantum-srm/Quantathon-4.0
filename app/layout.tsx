@@ -1,12 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Archivo } from "next/font/google";
+import { Figtree } from "next/font/google";
 
 import "./theme.css";
 import "./globals.css";
 import "./sections.css";
 
-const display = Anton({ subsets: ["latin"], weight: "400", variable: "--font-display", display: "swap" });
-const body = Archivo({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+const sans = Figtree({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Quantathon 4.0 | SRM Quantum Computing Club",
@@ -18,11 +17,11 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: "#050505", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#ffffff", colorScheme: "light" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={sans.variable}>
       <body>{children}</body>
     </html>
   );

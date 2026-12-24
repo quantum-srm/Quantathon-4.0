@@ -1,28 +1,23 @@
-/* Colours, fonts and sizes. Change these freely: everything else reads them.
-   The look follows the Quantathon 4.0 poster: near-black, an eclipse with an orange corona,
-   a pale-blue orbit, and tall condensed white type. */
+/* Colours, fonts and sizes for the whole page. */
 :root {
-  --bg: #050505;
-  --surface: #0d0b0a;
-  --field: #090807;
-  --line: rgb(244 240 234 / 0.16);
-  --line-strong: rgb(244 240 234 / 0.34);
-  --text: #f4f0ea;
-  --muted: #b9b0a4;
-  --accent: #ff6a2e;
-  --accent-hover: #ff8a55;
-  --accent-ink: #160800;
-  --orbit: #8fd3e6;
-  --danger: #ff9b92;
-
-  --font-display: "Anton", "Archivo Narrow", Impact, sans-serif;
-  --font-body: "Archivo", system-ui, sans-serif;
-
-  --step--1: clamp(0.875rem, 0.85rem + 0.1vw, 0.95rem);
-  --step-0: clamp(1rem, 0.97rem + 0.15vw, 1.0625rem);
-  --step-1: clamp(1.25rem, 1.1rem + 0.7vw, 1.6rem);
-  --step-2: clamp(2.25rem, 1.6rem + 2.6vw, 4rem);
-
-  --gutter: clamp(1.25rem, 5vw, 4rem);
-  --z-bar: 20;
+  --z-bar: 50;
+  --bg: #ffffff;
+  --surface: #f5f5f7;
+  --field: #ffffff;
+  --line: rgb(18 18 20 / 0.1);
+  --line-strong: rgb(18 18 20 / 0.24);
+  --text: #121214;
+  --muted: #66666f;
+  --accent: #0a5fe0;
+  --accent-hover: #0849ad;
+  --accent-ink: #ffffff;
+  --orbit: #0b6e69;
+  --danger: #b3160b;
+  --gutter: clamp(1.25rem, 5vw, 3rem);
+  --step--1: clamp(0.83rem, 0.8rem + 0.15vw, 0.92rem);
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.1rem);
+  --step-1: clamp(1.2rem, 1.1rem + 0.5vw, 1.45rem);
+  --step-2: clamp(2rem, 1.4rem + 2.6vw, 3.4rem);
+  --font-display: var(--font-sans), system-ui, sans-serif;
+  --font-body: var(--font-sans), system-ui, sans-serif;
 }

@@ -25,10 +25,13 @@ const written = {
     { time: "Day 1, Wednesday · 17 March", title: "Inauguration, challenge briefing, ideation and solution development" },
     { time: "Day 2, Thursday · 18 March", title: "Prototype refinement, presentations, evaluation and valedictory" },
   ] as { time: string; title: string; note?: string }[],
+  // To add a photo, put the file in public/organisers/ and set photo: "/organisers/gayathri.jpg".
   organisers: [
-    { role: "Convenor", names: ["Dr. M. Gayathri"] },
-    { role: "Co-convenors", names: ["Dr. L. Kavisankar", "Dr. R. Thilagavathy", "Dr. Nalini S."] },
-  ] as { role: string; names: string[] }[],
+    { role: "Convenor", name: "Dr. M. Gayathri" },
+    { role: "Co-convenor", name: "Dr. L. Kavisankar" },
+    { role: "Co-convenor", name: "Dr. R. Thilagavathy" },
+    { role: "Co-convenor", name: "Dr. Nalini S." },
+  ] as { role: string; name: string; photo?: string }[],
   faq: [] as { question: string; answer: string }[],
 };
 
@@ -41,7 +44,7 @@ const SAMPLE = {
     { name: "Sample: track one", text: "Sample text about the track." },
     { name: "Sample: track two", text: "Sample text about the track." },
   ],
-  organisers: [{ role: "Sample: convenor", names: ["Sample Name"] }],
+  organisers: [{ role: "Sample: convenor", name: "Sample Name" }],
   schedule: [
     { time: "9:00 am", title: "Sample: doors open", note: "A short note can go here" },
     { time: "10:00 am", title: "Sample: opening session" },
@@ -64,7 +67,7 @@ export const tracks = pick(written.tracks, SAMPLE.tracks);
 export const organisers = pick(written.organisers, SAMPLE.organisers);
 
 /** The brochure calls the programme tentative, so the page says so. */
-export const scheduleNote = "Tentative two-day programme.";
+export const scheduleNote = "Tentative two-day programme";
 
 /** The brochure calls the tracks proposed, so the page says so. */
 export const tracksNote = "Proposed challenge tracks";
@@ -77,3 +80,6 @@ export const tagline = "Imagine. Innovate. Quantum.";
 export const kind = "Two-day quantum computing hackathon";
 export const statement = ["The edge of tomorrow.", "Build what comes next."];
 export const host = { institution: "SRM Institute of Science and Technology", department: "Department of Computing Technologies, Kattankulathur, Chennai" };
+
+/** A 3D scene made in Spline: paste its "scene.splinecode" link here. Empty shows the eclipse. */
+export const splineScene: string = "";

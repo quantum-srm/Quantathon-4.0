@@ -171,6 +171,11 @@ The brochure and the poster are uploaded on the main site with the event. The st
 | `frontend/format.ts` | Dates and times in India time (`formatDay`, `formatTime`, `formatRange`) |
 | `frontend/components/RegisterForm.tsx` | The registration form (dynamic member rows, errors, honeypot, Turnstile slot, success screen) |
 | `frontend/components/Eclipse.tsx` | The eclipse and orbit artwork in the hero (decorative SVG) |
+| `frontend/components/NavBar.tsx`, `navbar.css` | The floating navigation bar |
+| `frontend/components/Tracks.tsx`, `Programme.tsx`, the styles in `app/sections.css` | The challenge tracks and the two-day programme |
+| `frontend/components/Pal.tsx`, `pals.css` | The page's original characters (photon, twins, atom, cat, tunneller) |
+| `frontend/components/SplineScene.tsx` | Shows the Spline 3D scene set in `frontend/content.ts`; the eclipse until then |
+| `frontend/components/Organisers.tsx`, `Quark.tsx` | The convenor cards, and the little creature they share with the navbar |
 
 ### Tests (`npm test`)
 

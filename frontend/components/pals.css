@@ -1,0 +1,114 @@
+/* The cast: soft shaded shapes with a shadow, so they sit on the page like little objects. */
+.pal {
+  display: block;
+  width: clamp(4rem, 9vw, 7.5rem);
+  aspect-ratio: 1;
+  overflow: visible;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0.8rem 0.7rem rgb(18 18 20 / 0.18));
+}
+
+.pal-twins {
+  width: clamp(6.5rem, 15vw, 12rem);
+  aspect-ratio: 8 / 5;
+}
+
+.pal .thin {
+  fill: none;
+  stroke: #121214;
+  stroke-width: 2.5;
+}
+
+.pal .wall {
+  stroke: #c9c9d1;
+  stroke-width: 6;
+  stroke-dasharray: 9 9;
+}
+
+.pal .white,
+.pal .glint {
+  fill: #fff;
+}
+
+.pal .ink,
+.pal .pupil {
+  fill: #121214;
+}
+
+.pal .pupil,
+.pal .glint {
+  translate: var(--look-x, 0) var(--look-y, 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pal {
+    animation: bob 4s ease-in-out infinite;
+  }
+
+  .pal-eyes {
+    animation: blink 4.5s infinite;
+  }
+
+  .pal:hover {
+    animation: wiggle 0.6s ease-in-out;
+  }
+
+  .pal .twin {
+    animation: bob-small 2.4s ease-in-out infinite;
+  }
+
+  .pal .twin.other {
+    animation-direction: reverse;
+    animation-delay: -1.2s;
+  }
+
+  .pal .electron {
+    transform-origin: 50px 52px;
+    animation: spin 5s linear infinite;
+  }
+
+  .pal .kitten,
+  .pal .ghost {
+    transition: translate 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .pal-cat .kitten {
+    translate: 0 10px;
+  }
+
+  .pal-cat:hover .kitten {
+    translate: 0 -6px;
+  }
+
+  .pal-tunnel:hover .ghost {
+    translate: 34px 0;
+  }
+}
+
+@keyframes bob {
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+@keyframes bob-small {
+  50% {
+    translate: 0 -5px;
+  }
+}
+
+@keyframes wiggle {
+  25% {
+    rotate: -9deg;
+  }
+  75% {
+    rotate: 9deg;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
