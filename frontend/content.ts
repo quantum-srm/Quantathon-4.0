@@ -80,6 +80,3 @@ export const tagline = "Imagine. Innovate. Quantum.";
 export const kind = "Two-day quantum computing hackathon";
 export const statement = ["The edge of tomorrow.", "Build what comes next."];
 export const host = { institution: "SRM Institute of Science and Technology", department: "Department of Computing Technologies, Kattankulathur, Chennai" };
-
-/** A 3D scene made in Spline: paste its "scene.splinecode" link here. Empty shows the eclipse. */
-export const splineScene: string = "";

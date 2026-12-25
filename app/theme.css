@@ -1,23 +1,23 @@
 /* Colours, fonts and sizes for the whole page. */
 :root {
   --z-bar: 50;
-  --bg: #ffffff;
-  --surface: #f5f5f7;
-  --field: #ffffff;
-  --line: rgb(18 18 20 / 0.1);
-  --line-strong: rgb(18 18 20 / 0.24);
-  --text: #121214;
-  --muted: #66666f;
-  --accent: #0a5fe0;
-  --accent-hover: #0849ad;
-  --accent-ink: #ffffff;
-  --orbit: #0b6e69;
-  --danger: #b3160b;
+  --bg: #07090f;
+  --surface: rgb(12 14 24 / 0.72);
+  --field: #fffaf0;
+  --line: rgb(233 196 120 / 0.24);
+  --line-strong: rgb(233 196 120 / 0.5);
+  --text: #f5ead0;
+  --muted: #c9bfa8;
+  --accent: #efc268;
+  --accent-hover: #ffd98a;
+  --accent-ink: #1c1206;
+  --orbit: #9fd8d0;
+  --danger: #ff9b92;
   --gutter: clamp(1.25rem, 5vw, 3rem);
-  --step--1: clamp(0.83rem, 0.8rem + 0.15vw, 0.92rem);
-  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.1rem);
-  --step-1: clamp(1.2rem, 1.1rem + 0.5vw, 1.45rem);
-  --step-2: clamp(2rem, 1.4rem + 2.6vw, 3.4rem);
-  --font-display: var(--font-sans), system-ui, sans-serif;
-  --font-body: var(--font-sans), system-ui, sans-serif;
+  --step--1: clamp(0.98rem, 0.95rem + 0.15vw, 1.05rem);
+  --step-0: clamp(1.12rem, 1.08rem + 0.2vw, 1.22rem);
+  --step-1: clamp(1.3rem, 1.2rem + 0.5vw, 1.6rem);
+  --step-2: clamp(1.8rem, 1.2rem + 2.6vw, 3.1rem);
+  --font-display: var(--font-heading), Georgia, serif;
+  --font-body: var(--font-story), Georgia, serif;
 }

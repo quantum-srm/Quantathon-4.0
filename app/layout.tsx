@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree } from "next/font/google";
+import { Cinzel, Cinzel_Decorative, EB_Garamond } from "next/font/google";
 
 import "./theme.css";
 import "./globals.css";
 import "./sections.css";
 
-const sans = Figtree({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const title = Cinzel_Decorative({ subsets: ["latin"], weight: "700", variable: "--font-title", display: "swap" });
+const heading = Cinzel({ subsets: ["latin"], variable: "--font-heading", display: "swap" });
+const story = EB_Garamond({ subsets: ["latin"], variable: "--font-story", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Quantathon 4.0 | SRM Quantum Computing Club",
@@ -17,11 +19,11 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: "#ffffff", colorScheme: "light" };
+export const viewport: Viewport = { themeColor: "#07090f", colorScheme: "dark" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={sans.variable}>
+    <html lang="en" className={`${title.variable} ${heading.variable} ${story.variable}`}>
       <body>{children}</body>
     </html>
   );

@@ -2,18 +2,21 @@ import { NavBar } from "@/frontend/components/NavBar";
 import { Organisers } from "@/frontend/components/Organisers";
 import { Programme } from "@/frontend/components/Programme";
 import { Tracks } from "@/frontend/components/Tracks";
-import { Pal } from "@/frontend/components/Pal";
-import { SplineScene } from "@/frontend/components/SplineScene";
+import { Flight } from "@/frontend/components/Flight";
+import { Prop, Scene } from "@/frontend/components/Scene";
+import { Wand } from "@/frontend/components/Wand";
 import { PdfPreview } from "@/frontend/components/PdfPreview";
-import { Eclipse } from "@/frontend/components/Eclipse";
 import { RegisterForm } from "@/frontend/components/RegisterForm";
-import { about, brochure, faq, host, kind, organisers, schedule, scheduleNote, splineScene, statement, tagline, tracks, tracksNote } from "@/frontend/content";
+import { about, brochure, faq, host, kind, organisers, schedule, scheduleNote, statement, tagline, tracks, tracksNote } from "@/frontend/content";
 import { formatDay, formatSpan, formatWeekdays } from "@/frontend/format";
 import type { EventState } from "@/backend/state";
 import { getEventState } from "@/backend/state-server";
 
 // The state is re-read at most every 30 seconds, so opening and closing show up promptly.
 export const revalidate = 30;
+
+// The hero's floating candles: left %, top %, width in rem, animation offset in seconds.
+const CANDLES = [[4, 13, 1.1, 0], [36, 9, 0.7, 1.6], [47, 26, 1, 3.1], [57, 12, 0.75, 0.8], [85, 20, 1.2, 2.4], [93, 44, 0.85, 1.1], [77, 9, 0.6, 3.7]];
 
 const CLUB_URL = "https://sqcc.in";
 
@@ -55,14 +58,29 @@ export default async function Home() {
         ]}
       />
 
+      <Flight />
+
       <main id="top">
         <section className="hero" aria-labelledby="title">
-          <div className="hero-copy wrap">
-            <Pal kind="photon" className="float f1" />
-            <Pal kind="atom" className="float f2" />
-            <Pal kind="cat" className="float f3" />
-            <Pal kind="tunnel" className="float f4" />
-
+          <Wand />
+          <div className="sky" aria-hidden="true" />
+          <div className="castle" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/magic/castle-night.webp" alt="" fetchPriority="high" />
+          </div>
+          <div className="castle lit" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/magic/castle-lit.webp" alt="" />
+          </div>
+          {CANDLES.map(([left, top, size, delay]) => (
+            <span
+              key={left}
+              className="candle"
+              aria-hidden="true"
+              style={{ left: `${left}%`, top: `${top}%`, width: `${size}rem`, animationDelay: `-${delay}s` }}
+            />
+          ))}
+          <div className="hero-copy wrap front">
             <p className="host rise r1">
               <b>{host.institution}</b>
               <span>{host.department}</span>
@@ -94,33 +112,27 @@ export default async function Home() {
               <p className="deadline rise r5">Registration closes on {formatDay(state.registrationClosesAt)}.</p>
             )}
           </div>
-
-          <div className="stage wrap rise r5">
-            {splineScene ? (
-              <SplineScene url={splineScene}>
-                <Eclipse />
-              </SplineScene>
-            ) : (
-              <Eclipse />
-            )}
-          </div>
         </section>
 
-        <section className="wrap section intro" aria-label="About">
-          <h2 className="title">
-            {statement.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
-          </h2>
-          {about.length > 0 && (
-            <div className="intro-body">
-              <p className="intro-lead">{lead}</p>
-              {restAbout.map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
-              <Pal kind="twins" />
+        <section className="section about" aria-label="About">
+          <Scene name="owl" className="owl" />
+          <div className="wrap front">
+            <div className="letter">
+              <h2 className="title">
+                {statement.map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
+              </h2>
+              {about.length > 0 && (
+                <>
+                  <p className="letter-lead">{lead}</p>
+                  {restAbout.map((p, i) => (
+                    <p key={i}>{p}</p>
+                  ))}
+                </>
+              )}
             </div>
-          )}
+          </div>
         </section>
 
         {tracks.length > 0 && <Tracks heading={tracksNote} tracks={tracks} />}
@@ -128,7 +140,8 @@ export default async function Home() {
         {schedule.length > 0 && <Programme heading={scheduleNote} days={schedule} />}
 
         {(posterUrl || brochureHref) && (
-          <section className="wrap section poster-block" aria-label="Poster and brochure">
+          <section className="section" aria-label="Poster and brochure">
+            <div className="wrap front poster-block">
             {posterUrl && (
               <figure className="poster">
                 {state?.posterType === "pdf" ? (
@@ -157,13 +170,14 @@ export default async function Home() {
                 </li>
               )}
             </ul>
+            </div>
           </section>
         )}
 
-        <section id="register" className="wrap section" aria-labelledby="register-h">
-          <div className="register">
+        <section id="register" className="section" aria-labelledby="register-h">
+          <Scene name="library" />
+          <div className="wrap front register">
             <div className="register-intro">
-              <Pal kind="cat" />
               <h2 id="register-h" className="title">
                 Register your team
               </h2>
@@ -204,12 +218,13 @@ export default async function Home() {
         </section>
 
         {faq.length > 0 && (
-          <section className="wrap section questions" aria-labelledby="faq-h">
+          <section className="section" aria-labelledby="faq-h">
+            <div className="wrap front questions">
             <div>
               <h2 id="faq-h" className="title">
                 Frequently asked questions
               </h2>
-              <Pal kind="tunnel" />
+              <Prop name="lantern" />
             </div>
             <div className="faq">
               {faq.map((f, i) => (
@@ -219,27 +234,27 @@ export default async function Home() {
                 </details>
               ))}
             </div>
+            </div>
           </section>
         )}
       </main>
 
       {organisers.length > 0 && <Organisers people={organisers} />}
 
-      <section className="wrap closing" aria-labelledby="join-h">
-        <div className="cast">
-          {(["photon", "atom", "twins", "cat", "tunnel"] as const).map((k) => (
-            <Pal key={k} kind={k} />
-          ))}
-        </div>
+      <section className="section closing" aria-labelledby="join-h">
+        <Scene name="hall" />
+        <div className="wrap front">
+        <Prop name="goblets" />
         <h2 id="join-h" className="title">
           Join {title}
         </h2>
         <a href="#register" className="btn">
           Register your team
         </a>
+        </div>
       </section>
 
-      <footer className="foot wrap">
+      <footer className="foot wrap front">
         <p>
           Run by the{" "}
           <a href={CLUB_URL} rel="noopener">
