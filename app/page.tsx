@@ -1,7 +1,7 @@
 import { PdfPreview } from "@/frontend/components/PdfPreview";
 import { Eclipse } from "@/frontend/components/Eclipse";
 import { RegisterForm } from "@/frontend/components/RegisterForm";
-import { about, brochure, faq, host, kind, organisers, schedule, scheduleNote, statement, tagline, tracks, tracksNote } from "@/frontend/content";
+import { about, brochure, club, faq, host, kind, organisers, schedule, scheduleNote, statement, tagline, tracks, tracksNote } from "@/frontend/content";
 import { formatDay, formatSpan, formatWeekdays, splitDayLabel } from "@/frontend/format";
 import type { EventState } from "@/backend/state";
 import { getEventState } from "@/backend/state-server";
@@ -53,7 +53,10 @@ export default async function Home() {
         <nav className="bar-nav" aria-label="Sections">
           {tracks.length > 0 && <a href="#tracks">Tracks</a>}
           {schedule.length > 0 && <a href="#programme">Programme</a>}
-          <a href="#register" className="bar-link">
+          <a href={CLUB_URL} rel="noopener" data-count="club_click">
+            {club.short}
+          </a>
+          <a href="#register" className="bar-link" data-count="register_click">
             Register
           </a>
         </nav>
@@ -97,11 +100,11 @@ export default async function Home() {
           )}
 
           <div className="cta rise r5">
-            <a href="#register" className="btn big">
+            <a href="#register" className="btn big" data-count="register_click">
               Register your team
             </a>
             {brochureHref && (
-              <a href={brochureHref} className="btn ghost big" target="_blank" rel="noopener">
+              <a href={brochureHref} className="btn ghost big" target="_blank" rel="noopener" data-count="brochure_click">
                 {brochure.label}
               </a>
             )}
@@ -248,7 +251,7 @@ export default async function Home() {
                   <p>We could not load the event details. Please try again in a few minutes.</p>
                 </div>
               ) : state.open ? (
-                <RegisterForm min={state.teamSize.min} max={state.teamSize.max} waitlist={state.waitlist && state.spotsLeft === 0} />
+                <RegisterForm min={state.teamSize.min} max={state.teamSize.max} waitlist={state.waitlist && state.spotsLeft === 0} clubUrl={CLUB_URL} />
               ) : (
                 <div className="notice" role="status">
                   <h3>{closedNotice(state).title}</h3>
@@ -289,13 +292,34 @@ export default async function Home() {
         </section>
       )}
 
+      <section className="band" aria-labelledby="club-h">
+        <div className="block club">
+          <div>
+            <h2 id="club-h">{club.name}</h2>
+            <p>{club.text}</p>
+          </div>
+          <ul>
+            {club.links.map((l) => (
+              <li key={l.path}>
+                <a href={`${CLUB_URL}${l.path}`} rel="noopener" className="btn ghost" data-count="club_click">
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       <footer className="foot">
         <p>
           Run by the{" "}
-          <a href={CLUB_URL} rel="noopener">
+          <a href={CLUB_URL} rel="noopener" data-count="club_click">
             SRM Quantum Computing Club
           </a>
           . Challenge tracks are proposed and the programme is tentative.
+        </p>
+        <p>
+          This site counts visits with Google Analytics and Vercel. See the club&apos;s <a href={`${CLUB_URL}/privacy`} rel="noopener">privacy page</a>.
         </p>
       </footer>
     </>

@@ -37,7 +37,7 @@ text so you can style every section. That sample text never reaches a production
 These are how the page and the form talk to the backend. Restyle around them, do not remove them.
 
 - **The registration form must stay** and must post to `/api/register`, and only there. It is the
-  only network call the browser makes.
+  only call the page itself makes to a server. Visit counting (`SiteAnalytics.tsx`) loads separately.
 - **Form behaviour in `frontend/components/RegisterForm.tsx`:** keep the field ids (`team`,
   `n0`/`e0`/`o0`/`p0` for the leader, then `n1`… for each teammate), the leader-first rule (the
   first person listed is the leader and the only one emailed), the single consent checkbox, the
@@ -45,6 +45,8 @@ These are how the page and the form talk to the backend. Restyle around them, do
   logic, and the Turnstile widget slot. You may change markup and classes; keep what each field
   sends.
 - **The form's props** `min`, `max` and `waitlist` come from the event; do not hard-code team sizes.
+- **Visit counting:** keep `<SiteAnalytics />` in `app/layout.tsx`, and `data-count="..."` on the Register,
+  brochure and club links. Never send anything a person typed: `countAction` takes a fixed name only.
 - **The page must read the event through `getEventState()`** and respect `state.open`: show the form
   only when it is open, and show the closed notice otherwise. Do not hard-code dates, venue or
   deadlines; they come from the club's main site.

@@ -76,4 +76,15 @@ export const brochure = { label: "Brochure" };
 export const tagline = "Imagine. Innovate. Quantum.";
 export const kind = "Two-day quantum computing hackathon";
 export const statement = ["The edge of tomorrow.", "Build what comes next."];
+/** The club that runs the event. `path` is a page on the club's own site. */
+export const club = {
+  short: "SQCC",
+  name: "SRM Quantum Computing Club",
+  text: "Quantathon is run by SQCC. The club also runs talks, workshops and competitions through the year.",
+  links: [
+    { label: "Visit the club", path: "/" },
+    { label: "Read the newsletter", path: "/newsletter" },
+    { label: "Try the Quantum Lab", path: "/lab" },
+  ],
+};
 export const host = { institution: "SRM Institute of Science and Technology", department: "Department of Computing Technologies, Kattankulathur, Chennai" };

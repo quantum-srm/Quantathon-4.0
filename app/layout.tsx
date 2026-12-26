@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Archivo } from "next/font/google";
 
+import { SiteAnalytics } from "@/frontend/components/SiteAnalytics";
+
 import "./theme.css";
 import "./globals.css";
 import "./sections.css";
@@ -23,7 +25,10 @@ export const viewport: Viewport = { themeColor: "#050505", colorScheme: "dark" }
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <SiteAnalytics />
+      </body>
     </html>
   );
 }
