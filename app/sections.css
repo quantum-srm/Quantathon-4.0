@@ -1333,7 +1333,7 @@
   gap: 0.75rem;
 }
 
-@media (min-width: 70rem) {
+@media (min-width: 78rem) {
   .club {
     grid-template-columns: 1fr auto;
   }
