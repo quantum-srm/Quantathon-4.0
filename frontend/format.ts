@@ -57,3 +57,10 @@ export function formatWeekdays(startsAt: string, endsAt: string | null): string 
   const days = Math.round((Date.parse(dayKey.format(b)) - Date.parse(dayKey.format(a))) / 86_400_000);
   return days === 1 ? `${weekday.format(a)} and ${weekday.format(b)}` : `${weekday.format(a)} to ${weekday.format(b)}`;
 }
+
+/** A link that opens Google Calendar with a half-hour reminder filled in. The visitor chooses whether to save it. */
+export function calendarLink(text: string, iso: string, details: string): string {
+  const stamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, "");
+  const from = Date.parse(iso);
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text, dates: `${stamp(from)}/${stamp(from + 1_800_000)}`, details })}`;
+}

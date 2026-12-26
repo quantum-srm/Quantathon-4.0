@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDay, formatRange, formatTime } from "@/frontend/format";
+import { calendarLink, formatDay, formatRange, formatTime } from "@/frontend/format";
 
 describe("formatting in India time", () => {
   it("reads a UTC instant as IST, across midnight", () => {
@@ -57,5 +57,13 @@ describe("formatWeekdays", () => {
   it("names one day, and a longer run with 'to'", () => {
     expect(formatWeekdays("2027-03-16T22:00:00.000Z", null)).toBe("Wednesday");
     expect(formatWeekdays("2027-03-16T22:00:00.000Z", "2027-03-19T12:30:00.000Z")).toBe("Wednesday to Friday");
+  });
+});
+
+describe("calendarLink", () => {
+  it("fills in the title and a half-hour slot in UTC", () => {
+    const url = new URL(calendarLink("Quantathon 4.0: registration opens", "2027-01-14T18:30:00.000Z", "https://quantathon.sqcc.in"));
+    expect(url.searchParams.get("dates")).toBe("20270114T183000Z/20270114T190000Z");
+    expect(url.searchParams.get("text")).toBe("Quantathon 4.0: registration opens");
   });
 });

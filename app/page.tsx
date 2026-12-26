@@ -1,15 +1,49 @@
+import { NavBar } from "@/frontend/components/NavBar";
+import { Organisers } from "@/frontend/components/Organisers";
+import { Programme } from "@/frontend/components/Programme";
+import { Rounds } from "@/frontend/components/Rounds";
+import { Sprint } from "@/frontend/components/Sprint";
+import { Talks } from "@/frontend/components/Talks";
+import { Tracks } from "@/frontend/components/Tracks";
+import { Entangle } from "@/frontend/components/Entangle";
+import { Flight } from "@/frontend/components/Flight";
+import { Prop, Scene } from "@/frontend/components/Scene";
+import { BlochStars } from "@/frontend/components/Sigil";
+import { Wand } from "@/frontend/components/Wand";
 import { PdfPreview } from "@/frontend/components/PdfPreview";
-import { Eclipse } from "@/frontend/components/Eclipse";
 import { RegisterForm } from "@/frontend/components/RegisterForm";
-import { about, brochure, club, faq, host, kind, organisers, schedule, scheduleNote, statement, tagline, tracks, tracksNote } from "@/frontend/content";
-import { formatDay, formatSpan, formatWeekdays, splitDayLabel } from "@/frontend/format";
+import {
+  about,
+  brochure,
+  club,
+  faq,
+  host,
+  kind,
+  nameLine,
+  organisers,
+  rounds,
+  schedule,
+  scheduleNote,
+  sponsors,
+  sprint,
+  statement,
+  tagline,
+  talks,
+  tracks,
+  tracksNote,
+} from "@/frontend/content";
+import { calendarLink, formatDay, formatSpan, formatWeekdays } from "@/frontend/format";
 import type { EventState } from "@/backend/state";
 import { getEventState } from "@/backend/state-server";
 
 // The state is re-read at most every 30 seconds, so opening and closing show up promptly.
 export const revalidate = 30;
 
+// The hero's floating candles: left %, top %, width in rem, animation offset in seconds.
+const CANDLES = [[4, 13, 1.1, 0], [36, 9, 0.7, 1.6], [47, 26, 1, 3.1], [57, 12, 0.75, 0.8], [97, 13, 0.8, 2.4], [92, 60, 0.85, 1.1], [77, 9, 0.6, 3.7]];
+
 const CLUB_URL = "https://sqcc.in";
+const SITE_URL = "https://quantathon.sqcc.in";
 
 function closedNotice(state: EventState): { title: string; text: string } {
   switch (state.reason) {
@@ -33,164 +67,124 @@ function closedNotice(state: EventState): { title: string; text: string } {
 export default async function Home() {
   const state = await getEventState();
   const title = state?.title ?? "Quantathon 4.0";
-  const cut = title.lastIndexOf(" ");
-  const name = cut > 0 ? title.slice(0, cut) : title;
-  const version = cut > 0 ? title.slice(cut + 1) : "";
-  // "4.0" is drawn as the poster draws it: a large 4 and the eclipse for the 0. Any other version is plain text.
-  const poster40 = version === "4.0";
-
   // The brochure and poster are uploaded on the main site with the event; this page only shows them.
   const posterUrl = state?.posterUrl ?? null;
   const brochureHref = state?.brochureUrl ?? null;
   const [lead, ...restAbout] = about;
+  // Before registration opens, the buttons say when it does instead of promising a form that isn't there.
+  const opensAt = state && !state.open && state.reason === "NOT_YET_OPEN" ? state.registrationOpensAt : null;
+  const registerLabel = opensAt ? `Registration opens ${formatDay(opensAt)}` : "Register your team";
 
   return (
     <>
-      <header className="bar">
-        <a href="#top" className="mark" aria-label={`${title}, top of page`}>
-          {title}
-        </a>
-        <nav className="bar-nav" aria-label="Sections">
-          {tracks.length > 0 && <a href="#tracks">Tracks</a>}
-          {schedule.length > 0 && <a href="#programme">Programme</a>}
-          <a href={CLUB_URL} rel="noopener" data-count="club_click">
-            {club.short}
-          </a>
-          <a href="#register" className="bar-link" data-count="register_click">
-            Register
-          </a>
-        </nav>
-      </header>
+      <NavBar
+        title={title}
+        links={[
+          ...(tracks.length > 0 ? [{ href: "#tracks", label: "Tracks" }] : []),
+          ...(rounds.steps.length > 0 ? [{ href: "#rounds", label: "Rounds" }] : []),
+          ...(schedule.length > 0 ? [{ href: "#programme", label: "Programme" }] : []),
+          { href: CLUB_URL, label: club.short, count: "club_click" },
+          { href: "#register", label: "Register", count: "register_click" },
+        ]}
+      />
+
+      <Flight />
 
       <main id="top">
         <section className="hero" aria-labelledby="title">
-          <p className="host rise r1">
-            <b>{host.institution}</b>
-            <span>{host.department}</span>
-          </p>
-
-          <h1 id="title">
-            <span className="word rise r1">{name}</span>
-            {poster40 ? (
-              <span className="ver art" aria-hidden="true">
-                <span className="four rise r2">4</span>
-                <span className="orb rise r3">
-                  <Eclipse />
-                </span>
-              </span>
-            ) : (
-              version && <span className="ver text rise r2">{version}</span>
-            )}
-            {poster40 && <span className="sr">{version}</span>}
-          </h1>
-
-          <p className="lines rise r3">
-            <span>{kind}</span>
-            <span className="tag">{tagline}</span>
-          </p>
-
-          {state && (
-            <p className="when rise r4">
-              <span className="when-date">{formatSpan(state.startsAt, state.endsAt)}</span>
-              <span className="when-meta">
+          <Wand />
+          <div className="sky" aria-hidden="true" />
+          <div className="castle" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/magic/castle-night.webp" alt="" fetchPriority="high" />
+          </div>
+          <div className="castle lit" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/magic/castle-lit.webp" alt="" />
+          </div>
+          {CANDLES.map(([left, top, size, delay]) => (
+            <span
+              key={left}
+              className="candle"
+              aria-hidden="true"
+              style={{ left: `${left}%`, top: `${top}%`, width: `${size}rem`, animationDelay: `-${delay}s` }}
+            />
+          ))}
+          <BlochStars />
+          <div className="hero-copy wrap front">
+            <div className="host rise r1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={club.logo} alt={`${club.name} logo`} width={192} height={192} className="club-logo" />
+              <p>
+                <b>{host.institution}</b>
+                <span>{host.department}</span>
+              </p>
+            </div>
+            <h1 id="title" className="rise r2">
+              {title}
+            </h1>
+            <p className="sub rise r3">
+              <b>{nameLine}</b> <span>{kind}</span>
+            </p>
+            {state && (
+              <p className="when rise r4">
+                <b>{formatSpan(state.startsAt, state.endsAt)}</b>
                 <span>{formatWeekdays(state.startsAt, state.endsAt)}</span>
                 {state.venue && <span>{state.venue}</span>}
-              </span>
-            </p>
-          )}
-
-          <div className="cta rise r5">
-            <a href="#register" className="btn big" data-count="register_click">
-              Register your team
-            </a>
-            {brochureHref && (
-              <a href={brochureHref} className="btn ghost big" target="_blank" rel="noopener" data-count="brochure_click">
-                {brochure.label}
+              </p>
+            )}
+            <div className="cta rise r5">
+              <a href="#register" className="btn" data-count="register_click">
+                {registerLabel}
               </a>
+              {brochureHref && (
+                <a href={brochureHref} className="btn ghost" target="_blank" rel="noopener" data-count="brochure_click">
+                  {brochure.label}
+                </a>
+              )}
+            </div>
+            {state?.registrationClosesAt && state.open && (
+              <p className="deadline rise r5">Registration closes on {formatDay(state.registrationClosesAt)}.</p>
             )}
           </div>
-          {state?.registrationClosesAt && state.open && (
-            <p className="deadline rise r5">Registration closes on {formatDay(state.registrationClosesAt)}.</p>
-          )}
-
-          <div className="horizon" aria-hidden="true" />
         </section>
 
-        <section className="statement" aria-label="Our promise">
-          <p>
-            {statement.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
-          </p>
-        </section>
-
-        {about.length > 0 && (
-          <section className="block about" aria-labelledby="about-h">
-            <h2 id="about-h" className="label">
-              About
-            </h2>
-            <div className="about-body">
-              <p className="about-lead">{lead}</p>
-              {restAbout.map((p, i) => (
-                <p key={i} className="about-more">
-                  {p}
-                </p>
-              ))}
+        <section className="section about" aria-label="About">
+          <Scene name="owl" className="owl" />
+          <div className="wrap front">
+            <div className="letter">
+              <h2 className="title">
+                {statement.map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
+              </h2>
+              {about.length > 0 && (
+                <>
+                  <p className="letter-lead">{lead}</p>
+                  {restAbout.map((p, i) => (
+                    <p key={i}>{p}</p>
+                  ))}
+                </>
+              )}
             </div>
-          </section>
-        )}
+          </div>
+        </section>
 
-        {tracks.length > 0 && (
-          <section id="tracks" className="block" aria-labelledby="tracks-h">
-            <h2 id="tracks-h" className="label">
-              {tracksNote}
-            </h2>
-            <ul className="tracks">
-              {tracks.map((t, i) => (
-                <li key={i}>
-                  <h3>{t.name}</h3>
-                  <p>{t.text}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {tracks.length > 0 && <Tracks heading={tracksNote} tracks={tracks} />}
 
-        {schedule.length > 0 && (
-          <section id="programme" className="block" aria-labelledby="schedule-h">
-            <h2 id="schedule-h" className="label">
-              {scheduleNote}
-            </h2>
-            <ol className="days">
-              {schedule.map((s, i) => {
-                const day = splitDayLabel(s.time);
-                return (
-                  <li key={i}>
-                    {day ? (
-                      <>
-                        <p className="day-date" aria-label={`${day.num} ${day.month}`}>
-                          <span aria-hidden="true">
-                            {day.num} {day.month}
-                          </span>
-                        </p>
-                        <p className="day-label">{day.label}</p>
-                      </>
-                    ) : (
-                      <p className="day-label">{s.time}</p>
-                    )}
-                    <p className="day-title">
-                      {s.title}
-                      {s.note && <small>{s.note}</small>}
-                    </p>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        )}
+        <Entangle />
+
+        {rounds.steps.length > 0 && <Rounds {...rounds} />}
+
+        {schedule.length > 0 && <Programme heading={scheduleNote} days={schedule} />}
+
+        {talks.items.length > 0 && <Talks {...talks} />}
+
+        <Sprint {...sprint} />
 
         {(posterUrl || brochureHref) && (
-          <section className="block poster-block" aria-label="Poster and brochure">
+          <section className="section" aria-label="Poster and brochure">
+            <div className={`wrap front poster-block${posterUrl ? " with-poster" : ""}`}>
             {posterUrl && (
               <figure className="poster">
                 {state?.posterType === "pdf" ? (
@@ -212,20 +206,24 @@ export default async function Home() {
               )}
               {brochureHref && (
                 <li>
-                  <a href={brochureHref} target="_blank" rel="noopener">
+                  <a href={brochureHref} target="_blank" rel="noopener" data-count="brochure_click">
                     <b>Brochure</b>
                     <span>Read or download the brochure</span>
                   </a>
                 </li>
               )}
             </ul>
+            </div>
           </section>
         )}
 
-        <section id="register" className="band" aria-labelledby="register-h">
-          <div className="block register">
+        <section id="register" className="section" aria-labelledby="register-h">
+          <Scene name="library" />
+          <div className="wrap front register">
             <div className="register-intro">
-              <h2 id="register-h">Register your team</h2>
+              <h2 id="register-h" className="title">
+                Register your team
+              </h2>
               {state ? (
                 <p className="lead">
                   {state.teamSize.min === state.teamSize.max
@@ -256,6 +254,11 @@ export default async function Home() {
                 <div className="notice" role="status">
                   <h3>{closedNotice(state).title}</h3>
                   <p>{closedNotice(state).text}</p>
+                  {opensAt && (
+                    <a href={calendarLink(`${title}: registration opens`, opensAt, SITE_URL)} className="btn" target="_blank" rel="noopener">
+                      Add a reminder to Google Calendar
+                    </a>
+                  )}
                 </div>
               )}
             </div>
@@ -263,10 +266,14 @@ export default async function Home() {
         </section>
 
         {faq.length > 0 && (
-          <section className="block" aria-labelledby="faq-h">
-            <h2 id="faq-h" className="label">
-              Questions
-            </h2>
+          <section className="section" aria-labelledby="faq-h">
+            <div className="wrap front questions">
+            <div>
+              <h2 id="faq-h" className="title">
+                Frequently asked questions
+              </h2>
+              <Prop name="lantern" />
+            </div>
             <div className="faq">
               {faq.map((f, i) => (
                 <details key={i}>
@@ -275,28 +282,47 @@ export default async function Home() {
                 </details>
               ))}
             </div>
+            </div>
           </section>
         )}
       </main>
 
-      {organisers.length > 0 && (
-        <section className="block organisers" aria-label="Organisers">
-          <dl>
-            {organisers.map((o, i) => (
-              <div key={i}>
-                <dt>{o.role}</dt>
-                <dd>{o.names.map((n) => <span key={n}>{n}</span>)}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
+      {organisers.length > 0 && <Organisers people={organisers} />}
 
-      <section className="band" aria-labelledby="club-h">
-        <div className="block club">
-          <div>
-            <h2 id="club-h">{club.name}</h2>
-            <p>{club.text}</p>
+      <section className="section closing" aria-labelledby="join-h">
+        <Scene name="hall" />
+        <div className="wrap front">
+          <Prop name="goblets" />
+          <div className="closing-panel">
+            <h2 id="join-h" className="title">
+              Join {title}
+            </h2>
+            <p>{tagline}</p>
+            <a href="#register" className="btn" data-count="register_click">
+              {registerLabel}
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section className="sponsor-band" aria-label="Sponsors">
+        <div className="wrap front sponsor">
+          <p>{sponsors.text}</p>
+          <a href={sponsors.href} className="btn">
+            {sponsors.label}
+          </a>
+        </div>
+      </section>
+
+      <section className="club-band" aria-labelledby="club-h">
+        <div className="wrap front club">
+          <div className="club-id">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={club.logo} alt="" width={192} height={192} className="club-logo" loading="lazy" />
+            <div>
+              <h2 id="club-h">{club.name}</h2>
+              <p>{club.text}</p>
+            </div>
           </div>
           <ul>
             {club.links.map((l) => (
@@ -310,13 +336,13 @@ export default async function Home() {
         </div>
       </section>
 
-      <footer className="foot">
+      <footer className="foot wrap front">
         <p>
           Run by the{" "}
           <a href={CLUB_URL} rel="noopener" data-count="club_click">
             SRM Quantum Computing Club
           </a>
-          . Challenge tracks are proposed and the programme is tentative.
+          . Challenge tracks are proposed. The programme, round dates, talks and app sprint are tentative.
         </p>
         <p>
           This site counts visits with Google Analytics and Vercel. See the club&apos;s <a href={`${CLUB_URL}/privacy`} rel="noopener">privacy page</a>.

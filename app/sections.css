@@ -1,373 +1,904 @@
-/* Page layout: top bar, hero, statement, about, tracks, programme, poster, organisers.
-   Colours, fonts and sizes come from theme.css. The look follows the event poster. */
+/* Page layout: a school of magic at night. Each section is a photograph with its words in front.
+   Order, back to front: scenery (-1), the flying 3D layer (0), words (1), navigation bar.
+   Colours, fonts and sizes come from theme.css. */
 
-.sr {
+@property --mx {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 62%;
+}
+
+@property --my {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 55%;
+}
+
+.wrap {
+  width: min(100% - 2 * var(--gutter), 72rem);
+  margin-inline: auto;
+}
+
+.section {
+  position: relative;
+  padding-block: clamp(5rem, 11vw, 9rem);
+  scroll-margin-top: 1rem;
+}
+
+.front {
+  position: relative;
+  z-index: 1;
+}
+
+.flight {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s;
+}
+
+.flight.on {
+  opacity: 1;
+}
+
+.scene {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  inset: 0;
+  z-index: -1;
   overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
-.label {
-  margin: 0 0 1.25rem;
-  font-family: var(--font-body);
-  font-size: var(--step--1);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--accent);
+.scene img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.mark {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 1.25rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--bg), transparent 28%, transparent 72%, var(--bg));
 }
 
-.bar-nav {
-  display: flex;
-  align-items: center;
-  gap: clamp(0.75rem, 2.5vw, 1.75rem);
+.title {
+  font-size: var(--step-2);
+  margin-bottom: clamp(1.75rem, 4vw, 3rem);
+  text-shadow: 0 2px 1.2rem rgb(0 0 0 / 0.7);
 }
 
-.bar-nav a:not(.bar-link) {
-  display: none;
-  min-height: 44px;
-  align-items: center;
-  color: var(--muted);
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.bar-nav a:not(.bar-link):hover {
-  color: var(--text);
-}
-
-@media (min-width: 40rem) {
-  .bar-nav a:not(.bar-link) {
-    display: inline-flex;
-  }
-}
-
-/* Hero: the poster, rebuilt for the web ------------------------------------------------- */
-
+/* Hero ------------------------------------------------------------------------------------ */
 .hero {
   position: relative;
-  min-height: 100svh;
+  min-height: max(100svh, 42rem);
   display: grid;
-  align-content: start;
-  gap: clamp(0.75rem, 2vw, 1.5rem);
-  padding: 5.5rem var(--gutter) 0;
+  align-items: center;
+  padding-block: 7rem 5rem;
   overflow: hidden;
-  isolation: isolate;
+}
+
+.sky,
+.castle {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.sky {
+  inset: -4rem 0;
+  background: url(/magic/sky.webp) 50% 40% / cover;
+}
+
+.castle img {
+  position: absolute;
+  top: 4.5rem;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 0;
+}
+
+/* The wand: the same castle by candlelight, seen only where its light falls. */
+.castle.lit {
+  -webkit-mask-image: radial-gradient(circle 19rem at var(--mx) var(--my), #000 30%, transparent);
+  mask-image: radial-gradient(circle 19rem at var(--mx) var(--my), #000 30%, transparent);
+}
+
+.castle.lit::after,
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.castle.lit::after {
+  z-index: auto;
+  background: radial-gradient(circle 15rem at var(--mx) var(--my), rgb(255 196 100 / 0.22), transparent);
+}
+
+/* Shade under the words and into the next section */
+.hero::after {
   background:
-    radial-gradient(60% 40% at 62% 46%, rgb(255 106 46 / 0.22), transparent 70%),
-    radial-gradient(90% 50% at 50% 100%, rgb(255 90 30 / 0.28), transparent 70%),
-    var(--bg);
+    linear-gradient(transparent 70%, var(--bg)),
+    linear-gradient(90deg, rgb(5 7 14 / 0.72), transparent 58%);
+}
+
+.hero-copy {
+  display: grid;
+  justify-items: start;
+  gap: 1.1rem;
 }
 
 .host {
-  display: grid;
-  gap: 0.1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
   font-size: var(--step--1);
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
-.host span {
+.host p {
+  display: grid;
+}
+
+/* The logo is drawn on black, so it sits in its own rounded tile, as on the club's site. */
+.club-logo {
+  flex: none;
+  width: 3.5rem;
+  height: auto;
+  border-radius: 22%;
+  box-shadow: 0 0 0 1px rgb(63 208 122 / 0.4);
+}
+
+/* Keeps the second line clear of the candle beside it. */
+@media (min-width: 56rem) and (max-width: 75rem) {
+  .host {
+    max-width: 28rem;
+  }
+}
+
+.host span,
+.deadline {
   color: var(--muted);
 }
 
 .hero h1 {
-  display: grid;
-  gap: 0;
+  width: min-content;
+  font-family: var(--font-title), Georgia, serif;
+  font-size: clamp(2.4rem, 7.6vw, 6.4rem);
+  line-height: 1.05;
+  color: transparent;
+  background: linear-gradient(#fff3cf, #f0c060 55%, #b87a2a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0.2rem 1.4rem rgb(0 0 0 / 0.75));
 }
 
-.word {
-  font-family: var(--font-display);
-  font-weight: 400;
-  text-transform: uppercase;
-  font-size: clamp(3.4rem, 17.6vw, 17rem);
-  line-height: 0.95;
-  letter-spacing: 0.005em;
-  color: var(--text);
-  text-align: center;
-}
-
-.ver.art {
-  --art-h: clamp(13rem, 38vw, 31rem);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--art-h);
-  margin-top: clamp(0.75rem, 2.5vw, 2.5rem);
-}
-
-/* The 4 is black against the glow, edged in light like the poster's. */
-.four {
-  font-family: var(--font-display);
-  /* Anton digits are about 0.9em tall; this makes the 4 as tall as the eclipse beside it. */
-  font-size: calc(var(--art-h) / 0.9);
-  line-height: 0.74;
-  color: #000;
-  margin-right: -0.04em;
-  text-shadow:
-    0 0 0.012em #ffd7ac,
-    0 0 0.05em #ff8a3d,
-    0 0 0.18em rgb(255 90 30 / 0.75),
-    0 0 0.4em rgb(255 70 20 / 0.45);
-}
-
-.orb {
-  display: block;
-  height: 100%;
-  aspect-ratio: 1;
-}
-
-.eclipse {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.eclipse .corona {
-  transform-origin: 200px 200px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .eclipse.live .corona {
-    animation: breathe 6s ease-in-out infinite;
-  }
-}
-
-@keyframes breathe {
-  50% {
-    opacity: 0.8;
-    transform: scale(1.04);
-  }
-}
-
-.ver.text {
-  font-family: var(--font-display);
-  font-size: clamp(3rem, 12vw, 9rem);
-  color: var(--accent);
-  text-align: center;
-}
-
-.lines {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 2rem;
+.sub {
   font-size: var(--step-1);
-  font-weight: 500;
+  line-height: 1.4;
 }
 
-.lines .tag {
-  color: var(--text);
+.sub b {
+  color: var(--accent);
+  font-family: var(--font-display);
+}
+
+.sub span {
+  display: block;
+  color: var(--muted);
+  font-style: italic;
 }
 
 .when {
-  display: grid;
-  gap: 0.5rem;
-  margin-top: clamp(0.5rem, 2vw, 1.5rem);
-}
-
-.when-date {
-  font-family: var(--font-display);
-  text-transform: uppercase;
-  font-size: clamp(2.6rem, 11.6vw, 11rem);
-  line-height: 0.95;
-}
-
-.when-meta {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 2rem;
-  font-size: var(--step-1);
-  font-weight: 500;
-}
-
-.when-meta span:last-child:not(:first-child) {
-  color: var(--muted);
+  gap: 0.25rem 1.25rem;
 }
 
 .cta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.9rem;
-  margin-top: clamp(1rem, 3vw, 2rem);
+  gap: 0.75rem;
+  margin-top: 0.5rem;
 }
 
-.deadline {
-  color: var(--muted);
-  font-size: var(--step--1);
-}
-
-/* The planet's edge, lit from behind the eclipse */
-.horizon {
-  position: relative;
+/* A qubit among the stars, in the open sky beside the tower */
+.bloch {
+  position: absolute;
   z-index: -1;
-  width: 170%;
-  margin: clamp(1.5rem, 5vw, 4rem) 0 0 -35%;
-  height: clamp(4rem, 12vw, 9rem);
-  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-  background: linear-gradient(#0c0907, #050505 70%);
-  box-shadow:
-    0 -2px 3px #ffb27a,
-    0 -8px 28px rgb(255 120 50 / 0.8),
-    0 -30px 120px rgb(255 80 20 / 0.45);
+  right: 2.5%;
+  top: 25%;
+  width: clamp(10rem, 15vw, 16rem);
+  color: #f3cf7c;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 0.5rem rgb(255 190 90 / 0.55));
 }
 
-/* Statement band, with the corona arc from the brochure's second page */
-.statement {
-  position: relative;
-  padding: clamp(4rem, 10vw, 8rem) var(--gutter);
-  text-align: center;
-  background: radial-gradient(70% 90% at 50% -10%, rgb(255 106 46 / 0.35), transparent 70%);
-}
-
-.statement p {
-  display: grid;
-  margin: 0 auto;
-  max-width: 14ch;
-  font-family: var(--font-display);
-  text-transform: uppercase;
-  font-size: clamp(2.6rem, 8.5vw, 7.5rem);
-  line-height: 1;
-  text-wrap: balance;
-  max-width: none;
-}
-
-/* Sections ------------------------------------------------------------------------------ */
-
-.block {
-  padding: clamp(3rem, 8vw, 6.5rem) var(--gutter);
-  max-width: 82rem;
-  margin: 0 auto;
-}
-
-.band {
-  background: var(--surface);
-  border-block: 1px solid var(--line);
-}
-
-.block h2:not(.label) {
-  font-size: var(--step-2);
-  text-transform: uppercase;
-  margin-bottom: 1.25rem;
-}
-
-.about {
-  display: grid;
-  gap: 0.5rem 4rem;
-}
-
-.about-lead {
-  font-size: clamp(1.5rem, 1rem + 2vw, 2.6rem);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  max-width: 30ch;
-}
-
-.about-more {
-  margin-top: 1.5rem;
-  color: var(--muted);
-  max-width: 52ch;
-}
-
-@media (min-width: 56rem) {
-  .about {
-    grid-template-columns: 10rem 1fr;
+@media (max-width: 55.99rem) {
+  .bloch {
+    right: auto;
+    left: 10%;
+    top: 5.5rem;
+    width: 7.5rem;
   }
 }
 
-/* Tracks: rules and type, as on the poster */
-.tracks {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 2rem 2.5rem;
+.candle {
+  position: absolute;
+  z-index: -1;
+  aspect-ratio: 70 / 296;
 }
 
-.tracks li {
-  border-top: 2px solid var(--accent);
-  padding-top: 0.9rem;
+/* The fading foot is on the picture alone, so it doesn't cut the glow into a box. */
+.candle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url(/magic/candle.webp) center / contain no-repeat;
+  -webkit-mask-image: linear-gradient(#000 80%, transparent);
+  mask-image: linear-gradient(#000 80%, transparent);
 }
 
-.tracks h3 {
-  font-family: var(--font-body);
+.candle::before,
+.prop-glow {
+  content: "";
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  width: 9rem;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(rgb(255 178 74 / 0.45), transparent 62%);
+}
+
+.spark {
+  position: absolute;
+  z-index: 2;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff3cf;
+  box-shadow: 0 0 10px 3px rgb(255 190 80 / 0.8);
+  pointer-events: none;
+}
+
+@media (max-width: 55.99rem) {
+  .hero {
+    align-items: end;
+    min-height: 54rem;
+    padding-block: 27rem 4rem;
+  }
+
+  .castle img {
+    height: 36rem;
+    object-position: 64% 0;
+  }
+
+  .hero::after {
+    background: linear-gradient(transparent 30%, rgb(5 7 14 / 0.9) 56%, var(--bg) 73%);
+  }
+
+  .candle {
+    scale: 0.75;
+  }
+}
+
+/* About: a letter, brought by owl --------------------------------------------------------- */
+.scene.owl {
+  background: #030303;
+}
+
+.scene.owl img {
+  width: min(100%, 72rem);
+  height: 100%;
+  margin-inline: auto 0;
+  display: block;
+  object-position: 30% 50%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%);
+  mask-image: linear-gradient(90deg, transparent, #000 25%);
+}
+
+.letter,
+.register-panel {
+  --text: #2a1a0b;
+  --muted: #5b4327;
+  --accent: #8a2a12;
+  --line: rgb(60 35 10 / 0.25);
+  --line-strong: rgb(60 35 10 / 0.55);
+  --orbit: #24584f;
+  --danger: #a01608;
+  color: var(--text);
+  color-scheme: light;
+  background: url(/magic/parchment.webp) center / cover;
+  border-radius: 3px;
+  box-shadow: inset 0 0 4rem rgb(92 52 12 / 0.45), 0 2rem 4rem -1rem rgb(0 0 0 / 0.9);
+}
+
+.letter {
+  max-width: 35rem;
+  padding: clamp(1.75rem, 5vw, 3.5rem);
+  rotate: -1.2deg;
+}
+
+.letter .title {
+  margin-bottom: 1.25rem;
+  text-shadow: none;
+}
+
+.letter .title span {
+  display: block;
+}
+
+.letter p + p {
+  margin-top: 1rem;
+}
+
+.letter-lead {
   font-size: var(--step-1);
-  font-weight: 700;
-  line-height: 1.15;
-  margin-bottom: 0.4rem;
+  line-height: 1.35;
 }
 
-.tracks p {
-  color: var(--muted);
-  max-width: 30ch;
+@media (max-width: 55.99rem) {
+  .about {
+    padding-top: 24rem;
+  }
+
+  .scene.owl img {
+    height: 28rem;
+    object-position: 42% 50%;
+  }
+}
+
+/* The four houses ------------------------------------------------------------------------- */
+.houses {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.houses li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  min-height: 30rem;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 14rem 14rem 6px 6px;
+  overflow: hidden;
+  background: center / cover;
+  isolation: isolate;
+}
+
+.houses li::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent 35%, rgb(5 6 12 / 0.92) 78%);
+}
+
+.sigil {
+  width: 5.5rem;
+  margin: 2.5rem auto 0;
+  color: var(--accent);
+  filter: drop-shadow(0 0 0.5rem rgb(255 190 90 / 0.6));
+}
+
+.sigil .solid {
+  fill: #17120c;
+}
+
+.relic {
+  width: min(100%, 17rem);
+  aspect-ratio: 1;
+  margin: auto auto 0.5rem;
+  /* Frame 12 of 24. A plain 50% lands between two frames and shows half of each. */
+  background: calc(100% * 11 / 23) 0 / auto 100% no-repeat;
+  filter: drop-shadow(0 1.5rem 1.2rem rgb(0 0 0 / 0.75));
+}
+
+.house {
+  color: var(--accent);
+  font-style: italic;
+}
+
+.houses h3 {
+  margin-block: 0.2rem 0.5rem;
+  font-size: var(--step-1);
 }
 
 @media (min-width: 40rem) {
-  .tracks {
-    grid-template-columns: repeat(2, 1fr);
+  .houses {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
-@media (min-width: 64rem) {
-  .tracks {
-    grid-template-columns: repeat(4, 1fr);
+@media (min-width: 68rem) {
+  .houses {
+    display: flex;
+  }
+
+  .houses li {
+    flex: 1;
+    min-height: 36rem;
+  }
+
+  .houses li:hover {
+    flex-grow: 1.45;
+    border-color: var(--accent);
   }
 }
 
-/* Programme: each day is a large date */
-.days {
-  list-style: none;
+/* Two entangled candles ------------------------------------------------------------------- */
+.entangle {
+  display: grid;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.entangle-section {
+  overflow: clip;
+}
+
+.entangle-words,
+.entangle-controls {
+  max-width: 36rem;
+}
+
+.entangle-words .title {
+  margin-bottom: 1.25rem;
+}
+
+.circuit {
+  display: block;
+  width: min(100%, 25rem);
+  margin-top: 1.75rem;
+  color: var(--accent);
+}
+
+.circuit .gate {
+  fill: #17120c;
+}
+
+.entangle-result {
+  margin-top: 1.25rem;
+  font-weight: 700;
+}
+
+.tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.tally div {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.tally dt {
+  color: var(--muted);
+}
+
+.tally dd {
   margin: 0;
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pair i {
+  position: relative;
+  width: clamp(2.4rem, 7vw, 5.5rem);
+  aspect-ratio: 70 / 296;
+}
+
+.pair i::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  width: 18rem;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(rgb(255 178 74 / 0.5), transparent 62%);
+}
+
+.pair i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url(/magic/candle.webp) center / contain no-repeat;
+}
+
+.pair svg {
+  width: clamp(7rem, 16vw, 13rem);
+  overflow: visible;
+  fill: none;
+  stroke: var(--orbit);
+  stroke-width: 2;
+  opacity: 0.8;
+}
+
+.pair.out i::before {
+  opacity: 0;
+}
+
+.pair.out i::after {
+  -webkit-mask-image: linear-gradient(transparent 16%, #000 17%);
+  mask-image: linear-gradient(transparent 16%, #000 17%);
+  filter: brightness(0.5) saturate(0.6);
+}
+
+/* Measured: the link between them is spent. */
+.pair:not(.unknown) svg {
+  opacity: 0.18;
+}
+
+@media (min-width: 56rem) {
+  .entangle {
+    grid-template-columns: 1.1fr 1fr;
+    column-gap: 3rem;
+  }
+
+  .pair {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pair.unknown i {
+    animation: undecided 1.6s ease-in-out infinite alternate;
+  }
+
+  .pair:not(.unknown) i {
+    animation: settle 0.5s ease-out;
+  }
+}
+
+@keyframes undecided {
+  from {
+    opacity: 0.35;
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0.2;
+    filter: blur(5px);
+  }
+}
+
+/* Programme ------------------------------------------------------------------------------- */
+#programme .title {
+  width: fit-content;
+  padding: 0.9rem clamp(1.5rem, 3vw, 2.25rem);
+  border-left: 2px solid var(--accent);
+  background: rgb(8 9 16 / 0.86);
+}
+
+.days {
+  display: grid;
+  justify-items: center;
+}
+
+.prop {
+  display: block;
+  height: auto;
+  filter: drop-shadow(0 1.5rem 1.5rem rgb(0 0 0 / 0.7));
+}
+
+.prop-candelabra {
+  width: 9rem;
+}
+
+.day-list {
+  list-style: none;
   padding: 0;
+  margin: 0;
   display: grid;
-  gap: 2.5rem 3rem;
+  gap: 1.25rem;
+  width: 100%;
 }
 
-.days li {
-  display: grid;
-  gap: 0.35rem;
-  align-content: start;
+.day-list li {
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 
-.day-date {
-  font-family: var(--font-display);
-  text-transform: uppercase;
-  font-size: clamp(3.5rem, 9vw, 7rem);
-  line-height: 0.95;
+.day-list h3 {
+  margin-block: 0.15rem 0.75rem;
+  font-size: clamp(2.2rem, 3.8vw, 3.2rem);
+  color: var(--accent);
 }
 
 .day-label {
   font-weight: 700;
 }
 
-.day-title {
+.day-text {
+  max-width: 38ch;
+}
+
+/* Three steps of a staircase, rising to the final. The candelabra stands on the lowest. */
+@media (min-width: 56rem) {
+  .days {
+    --rise: 8rem;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .days > * {
+    grid-row: 1;
+  }
+
+  .prop-candelabra {
+    grid-column: 1;
+    align-self: start;
+    width: auto;
+    height: calc(2 * var(--rise));
+  }
+
+  .day-list {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    gap: 0;
+  }
+
+  .day-list li {
+    margin-top: calc((2 - var(--step)) * var(--rise));
+    border-width: 2px 0 0 1px;
+    border-top-color: var(--accent);
+    border-radius: 0;
+    background: linear-gradient(rgb(10 12 21 / 0.9) 17rem, rgb(10 12 21 / 0.45));
+  }
+}
+
+/* The road to the final: two strands that cross at every date ------------------------------- */
+.road {
+  --strand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 100' preserveAspectRatio='none'%3E%3Cpath d='M20 0C-6 32-6 68 20 100M20 0C46 32 46 68 20 100' fill='none' stroke='%23000' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.road li {
+  position: relative;
+  padding: 0 0 2.25rem 3rem;
+}
+
+.road li:last-child {
+  padding-bottom: 0;
+}
+
+.road li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.9rem;
+  width: 1.5rem;
+  height: 100%;
+  background: var(--accent);
+  opacity: 0.7;
+  -webkit-mask: var(--strand) center / 100% 100% no-repeat;
+  mask: var(--strand) center / 100% 100% no-repeat;
+}
+
+.road li::after {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  top: 0.9rem;
+  width: 0.9rem;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #fff3cf;
+  box-shadow: 0 0 1rem 0.3rem rgb(255 190 80 / 0.7);
+}
+
+.road li:last-child::after {
+  width: 1.5rem;
+  box-shadow: 0 0 1.8rem 0.7rem rgb(255 190 80 / 0.75);
+}
+
+.road-date {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.8rem;
+}
+
+.road h3 {
   font-size: var(--step-1);
-  line-height: 1.3;
-  max-width: 28ch;
+}
+
+.road h3 + p {
+  margin-top: 0.4rem;
+}
+
+.rounds .title {
+  margin-bottom: 0.75rem;
+}
+
+.rounds .title + p {
+  margin-bottom: clamp(1.75rem, 4vw, 3rem);
   color: var(--muted);
 }
 
-.day-title small {
-  display: block;
-  margin-top: 0.3rem;
-  font-size: var(--step--1);
+.road-reminder {
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line-strong);
+  font-size: var(--step-1);
+  font-weight: 700;
+  line-height: 1.35;
 }
 
-@media (min-width: 48rem) {
-  .days {
-    grid-template-columns: 1fr 1fr;
+/* Laid flat, dates hang above and below the road in turn. Each starts one column after the last. */
+@media (min-width: 56rem) {
+  .road {
+    --strand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath d='M0 20C32-6 68-6 100 20M0 20C32 46 68 46 100 20' fill='none' stroke='%23000' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: auto auto;
+  }
+
+  .road li,
+  .road li:last-child {
+    grid-column: var(--n) / span 2;
+    grid-row: 2;
+    padding: 2.5rem 1rem 0 1rem;
+    border-left: 1px solid var(--line-strong);
+  }
+
+  .road li:nth-child(odd) {
+    grid-row: 1;
+    align-self: end;
+    padding-block: 0 2.5rem;
+  }
+
+  .road li:nth-child(even) {
+    align-self: start;
+  }
+
+  .road li:not(:last-child)::before {
+    top: -0.9rem;
+    width: 50%;
+    height: 1.8rem;
+  }
+
+  .road li::after {
+    left: 0;
+    top: 0;
+  }
+
+  .road li:nth-child(odd)::before {
+    top: calc(100% - 0.9rem);
+  }
+
+  .road li:nth-child(odd)::after {
+    top: 100%;
+  }
+}
+
+/* Talks: a bill of conversations, set large ------------------------------------------------- */
+.bill {
+  margin: 0;
+}
+
+.bill div {
+  display: grid;
+  gap: 0.25rem 2rem;
+  align-items: baseline;
+  padding-block: clamp(1.1rem, 2.4vw, 1.75rem);
+  border-top: 1px solid var(--line);
+}
+
+.bill dt {
+  color: var(--accent);
+  font-style: italic;
+  font-size: var(--step-1);
+}
+
+.bill dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 1.1rem + 1.4vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.talks .title {
+  margin-bottom: 0.75rem;
+}
+
+.talks .title + p {
+  margin-bottom: 2rem;
+  color: var(--muted);
+}
+
+@media (min-width: 56rem) {
+  .bill div {
+    grid-template-columns: 1fr 3fr;
+  }
+}
+
+/* The app sprint, and its golden ticket ----------------------------------------------------- */
+.sprint {
+  display: grid;
+  gap: 2.5rem 4rem;
+  align-items: center;
+}
+
+.sprint .title {
+  margin-bottom: 1.25rem;
+}
+
+.sprint .lead {
+  max-width: 30ch;
+  margin-bottom: 0.75rem;
+}
+
+.sprint .muted {
+  margin-top: 0.75rem;
+}
+
+.ticket-tilt {
+  rotate: 2deg;
+  filter: drop-shadow(0 1.5rem 1.8rem rgb(0 0 0 / 0.8)) drop-shadow(0 0 1.6rem rgb(255 190 80 / 0.25));
+}
+
+/* Round bites out of the two short sides, like a stamped ticket. */
+.ticket {
+  padding: clamp(1.75rem, 4vw, 2.75rem) clamp(2.25rem, 5vw, 3.5rem);
+  color: var(--accent-ink);
+  background: linear-gradient(115deg, #e2b25a, #ffe9ad 30%, #dca548 58%, #f7d582 80%, #cf973c);
+  -webkit-mask: radial-gradient(circle 0.55rem at 0 50%, transparent 97%, #000) 0 0 / 51% 1.6rem repeat-y,
+    radial-gradient(circle 0.55rem at 100% 50%, transparent 97%, #000) 100% 0 / 51% 1.6rem repeat-y;
+  mask: radial-gradient(circle 0.55rem at 0 50%, transparent 97%, #000) 0 0 / 51% 1.6rem repeat-y,
+    radial-gradient(circle 0.55rem at 100% 50%, transparent 97%, #000) 100% 0 / 51% 1.6rem repeat-y;
+}
+
+.ticket h3 {
+  font-family: var(--font-title), Georgia, serif;
+  font-size: clamp(1.9rem, 1.4rem + 2.2vw, 3rem);
+}
+
+.ticket-prize {
+  margin-block: 0.75rem 1.25rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 2px dashed rgb(28 18 6 / 0.45);
+  font-size: var(--step-1);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+@media (min-width: 56rem) {
+  .sprint {
+    grid-template-columns: 1fr 1.1fr;
   }
 }
 
@@ -391,8 +922,7 @@
   border-radius: 6px;
   box-shadow:
     0 0 0 1px var(--line-strong),
-    0 2rem 5rem -1.5rem rgb(0 0 0 / 0.9),
-    0 0 7rem -2rem rgb(255 106 46 / 0.5);
+    0 2rem 4rem -2rem rgb(0 0 0 / 0.8);
 }
 
 .poster .pdf-canvas {
@@ -424,22 +954,19 @@
   display: grid;
   gap: 0.2rem;
   padding: 1.25rem 1.5rem;
-  border-top: 2px solid var(--accent);
+  border: 1px solid var(--line);
+  border-radius: 6px;
   background: var(--surface);
   color: var(--text);
   text-decoration: none;
 }
 
 .files a:hover {
-  background: #15110e;
+  background: rgb(30 30 46 / 0.8);
 }
 
 .files b {
-  font-family: var(--font-display);
-  font-weight: 400;
   font-size: var(--step-1);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
 }
 
 .files span {
@@ -453,28 +980,73 @@
   }
 }
 
-.register-panel :is(h3, legend) {
-  font-family: var(--font-body);
-  letter-spacing: 0;
+/* Poster on one side, its files on the other */
+@media (min-width: 56rem) {
+  .with-poster {
+    grid-template-columns: auto minmax(0, 24rem);
+    justify-content: center;
+    align-items: center;
+    gap: clamp(2.5rem, 6vw, 5rem);
+  }
+
+  .with-poster .files {
+    grid-template-columns: 1fr;
+  }
+}
+
+.register > * {
+  min-width: 0;
+}
+
+.register-intro {
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgb(8 9 16 / 0.86);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.register-panel .notice .btn {
+  --accent-ink: #1c1206;
+  margin-top: 1.25rem;
+}
+
+.register-intro .title {
+  margin-bottom: 1.25rem;
+}
+
+.register-intro .steps {
+  color: var(--text);
+}
+
+.register-panel .form {
+  --field: rgb(255 250 238 / 0.75);
 }
 
 /* Questions */
-.faq {
+.questions {
   display: grid;
-  max-width: 46rem;
+  gap: 2rem;
+}
+
+.prop-lantern {
+  width: clamp(7rem, 16vw, 13rem);
+  margin-left: 1rem;
 }
 
 .faq details {
-  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
   padding: 0.4rem 0;
 }
 
 .faq summary {
-  min-height: 44px;
+  min-height: 52px;
   display: flex;
   align-items: center;
   cursor: pointer;
   font-weight: 700;
+  font-size: var(--step-1);
 }
 
 .faq details p {
@@ -483,38 +1055,244 @@
   max-width: 60ch;
 }
 
-/* Organisers, set like the brochure's last block */
-.organisers {
-  border-top: 2px solid var(--accent);
-  margin-top: 1rem;
-  padding-block: clamp(2rem, 5vw, 3.5rem);
+@media (min-width: 56rem) {
+  .questions {
+    grid-template-columns: 1fr 1.3fr;
+    gap: 4rem;
+    align-items: start;
+  }
 }
 
-.organisers dl {
+/* Organisers: portraits in gold frames on the castle wall ----------------------------------- */
+.portraits {
+  list-style: none;
+  padding: 0;
   margin: 0;
   display: grid;
-  gap: 1.5rem 4rem;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem clamp(1rem, 3vw, 2.25rem);
+}
+
+@media (min-width: 56rem) {
+  .portraits {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.frame {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  border: clamp(0.7rem, 1.4vw, 1.1rem) solid;
+  border-image: linear-gradient(135deg, #fbe3a1, #a8702a 22%, #f3cf7c 42%, #7d4d18 62%, #e2b25a 82%, #93601f) 1;
+  background: radial-gradient(circle at 50% 35%, #4b3524, #150d08 85%);
+  box-shadow: inset 0 0 0 3px #3c240c, inset 0 0 2rem #000, 0 1.6rem 2rem -0.5rem rgb(0 0 0 / 0.95);
+  overflow: hidden;
+}
+
+.frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: sepia(0.25);
+}
+
+.frame span {
+  font-family: var(--font-title), Georgia, serif;
+  font-size: clamp(3rem, 7vw, 5.5rem);
+  color: var(--accent);
+}
+
+.plate {
+  margin-top: 1.1rem;
+  text-align: center;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.plate b {
+  display: block;
+  color: var(--text);
+}
+
+.plates {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.plates .plate {
+  margin: 0;
+  height: 100%;
+  padding: 1.5rem 1.25rem;
+  border: 3px solid;
+  border-image: linear-gradient(135deg, #fbe3a1, #a8702a 22%, #f3cf7c 42%, #7d4d18 62%, #e2b25a 82%, #93601f) 1;
+  background: rgb(14 9 6 / 0.9);
+}
+
+.plates .plate b {
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  line-height: 1.25;
+  margin-bottom: 0.35rem;
+  color: var(--accent);
 }
 
 @media (min-width: 40rem) {
-  .organisers dl {
+  .plates {
     grid-template-columns: 1fr 1fr;
   }
 }
 
-.organisers dt {
-  color: var(--accent);
-  font-size: var(--step--1);
-  font-weight: 700;
-  margin-bottom: 0.4rem;
+@media (min-width: 68rem) {
+  .plates {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
-.organisers dd {
-  margin: 0;
+/* Closing --------------------------------------------------------------------------------- */
+.closing .wrap {
   display: grid;
-  gap: 0.2rem;
+  justify-items: center;
+  text-align: center;
+}
+
+.closing-panel {
+  max-width: 100%;
+  margin-top: 1.5rem;
+  padding: clamp(1.5rem, 4vw, 2.25rem) clamp(1.25rem, 5vw, 3.5rem);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgb(8 9 16 / 0.86);
+}
+
+.closing .title {
+  margin-bottom: 0.5rem;
+}
+
+.closing-panel .btn {
+  text-wrap: balance;
+}
+
+.closing-panel p {
+  margin-bottom: 1.5rem;
+  font-style: italic;
   font-size: var(--step-1);
-  font-weight: 700;
+}
+
+.prop-goblets {
+  width: clamp(12rem, 30vw, 22rem);
+}
+
+.foot {
+  padding-block: 2rem 3rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--step--1);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero:not(.held) {
+    animation: wander 14s ease-in-out infinite alternate;
+  }
+
+  .candle {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .candle::before {
+    animation: flicker 1.1s ease-in-out infinite alternate;
+  }
+
+  .relic {
+    animation: float 7s ease-in-out infinite;
+  }
+
+  .houses li {
+    transition: flex-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s;
+  }
+
+  /* The sky and the scenery drift at their own speeds as you scroll. */
+  @supports (animation-timeline: view()) {
+    .sky {
+      animation: drift linear both;
+      animation-timeline: scroll();
+      animation-range: 0 100vh;
+    }
+
+    .scene:not(.owl) img {
+      height: 116%;
+      animation: pan linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
+@keyframes drift {
+  to {
+    translate: 0 4rem;
+  }
+}
+
+@keyframes pan {
+  from {
+    translate: 0 -13%;
+  }
+}
+
+@keyframes float {
+  50% {
+    translate: 0 -14px;
+  }
+}
+
+@keyframes flicker {
+  to {
+    opacity: 0.72;
+  }
+}
+
+@keyframes wander {
+  0% {
+    --mx: 48%;
+    --my: 70%;
+  }
+  50% {
+    --mx: 62%;
+    --my: 45%;
+  }
+  100% {
+    --mx: 76%;
+    --my: 62%;
+  }
+}
+
+/* Sponsors: one line and a button. The padding is on the bands, outside .front, so the broom sees the gap. */
+.sponsor-band {
+  padding-block: clamp(4rem, 6vw, 4.5rem) clamp(4rem, 9vw, 7rem);
+}
+
+.sponsor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 3rem;
+}
+
+.sponsor p {
+  flex: 1 1 20rem;
+  max-width: 44rem;
+  font-size: var(--step-1);
+  line-height: 1.35;
+}
+
+.club-band {
+  border-top: 1px solid var(--line);
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
 }
 
 /* The club ------------------------------------------------------------------------------ */
@@ -523,7 +1301,21 @@
   display: grid;
   gap: 1.75rem 4rem;
   align-items: center;
-  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.club-id {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.club-id .club-logo {
+  width: clamp(4.5rem, 9vw, 6.5rem);
+}
+
+.club h2 {
+  font-size: var(--step-1);
+  margin-bottom: 0.6rem;
 }
 
 .club p {
@@ -541,7 +1333,7 @@
   gap: 0.75rem;
 }
 
-@media (min-width: 60rem) {
+@media (min-width: 78rem) {
   .club {
     grid-template-columns: 1fr auto;
   }

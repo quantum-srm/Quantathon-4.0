@@ -2,7 +2,8 @@
  * The words on the page that are not facts the club's main site already knows.
  *
  * Title, dates, venue, team size and the registration window come live from the main site, so
- * editing the event there updates this page. Everything below is for the organisers to fill in. About, tracks, programme and organisers come from the event brochure.
+ * editing the event there updates this page. Everything below is for the organisers to fill in. About, tracks and organisers
+ * come from the event brochure; the programme, rounds, talks and app sprint come from the organisers' three-day plan.
  *
  * - Leave a list empty and that section is hidden on the live site.
  * - While you run `npm run dev`, empty lists show clearly marked sample text instead, so you can
@@ -13,7 +14,7 @@
 const written = {
   about: [
     "Explore the next frontier of computing through ideas, algorithms and real-world problem solving.",
-    "A two-day quantum computing hackathon from the Department of Computing Technologies at SRM Institute of Science and Technology, Kattankulathur, Chennai.",
+    "A three-day quantum computing event from the Department of Computing Technologies at SRM Institute of Science and Technology, Kattankulathur, Chennai.",
   ] as string[],
   tracks: [
     { name: "Quantum Algorithms", text: "Design quantum circuits and approaches for challenging computational problems." },
@@ -22,14 +23,32 @@ const written = {
     { name: "Quantum Optimisation", text: "Develop creative approaches to optimisation and scientific computing." },
   ] as { name: string; text: string }[],
   schedule: [
-    { time: "Day 1, Wednesday · 17 March", title: "Inauguration, challenge briefing, ideation and solution development" },
-    { time: "Day 2, Thursday · 18 March", title: "Prototype refinement, presentations, evaluation and valedictory" },
-  ] as { time: string; title: string; note?: string }[],
+    { day: "Tuesday 16 March", name: "Learn", text: "Quantum talks, a hands-on quantum zone and an app-building sprint open to every student." },
+    {
+      day: "Wednesday 17 March",
+      name: "Build",
+      text: "Qualified Quantathon teams finish their projects with mentors. All code is locked at 5:00 pm. The committee picks the top 10.",
+    },
+    { day: "Thursday 18 March", name: "Present", text: "The top 10 face outside judges, then a panel and prizes." },
+  ] as { day: string; name: string; text: string }[],
+  // To add a photo, put the file in public/organisers/ and set photo: "/organisers/gayathri.jpg".
   organisers: [
-    { role: "Convenor", names: ["Dr. M. Gayathri"] },
-    { role: "Co-convenors", names: ["Dr. L. Kavisankar", "Dr. R. Thilagavathy", "Dr. Nalini S."] },
-  ] as { role: string; names: string[] }[],
-  faq: [] as { question: string; answer: string }[],
+    { role: "Convenor", name: "Dr. M. Gayathri" },
+    { role: "Co-convenor", name: "Dr. L. Kavisankar" },
+    { role: "Co-convenor", name: "Dr. R. Thilagavathy" },
+    { role: "Co-convenor", name: "Dr. Nalini S." },
+  ] as { role: string; name: string; photo?: string }[],
+  faq: [
+    { question: "Do I need to know quantum computing?", answer: "Not for the talks or the app sprint. For Quantathon, your idea must use quantum." },
+    { question: "Can students from other colleges take part?", answer: "Yes, from any college. The first two rounds are online." },
+    { question: "Do you provide travel or stay?", answer: "No. Teams who cannot travel can take part online." },
+    {
+      question: "How does joining online work?",
+      answer:
+        "Teams who cannot travel can take part online, with the same code deadline, the same presentation time and the same judging. They present live with cameras on, and send a backup video first.",
+    },
+    { question: "Is it overnight?", answer: "No." },
+  ] as { question: string; answer: string }[],
 };
 
 const SAMPLE = {
@@ -41,11 +60,10 @@ const SAMPLE = {
     { name: "Sample: track one", text: "Sample text about the track." },
     { name: "Sample: track two", text: "Sample text about the track." },
   ],
-  organisers: [{ role: "Sample: convenor", names: ["Sample Name"] }],
+  organisers: [{ role: "Sample: convenor", name: "Sample Name" }],
   schedule: [
-    { time: "9:00 am", title: "Sample: doors open", note: "A short note can go here" },
-    { time: "10:00 am", title: "Sample: opening session" },
-    { time: "6:00 pm", title: "Sample: final presentations" },
+    { day: "Sample: first day", name: "Sample", text: "Sample text about the day." },
+    { day: "Sample: second day", name: "Sample", text: "Sample text about the day." },
   ],
   faq: [
     { question: "Sample question one?", answer: "Sample answer, replace it in frontend/content.ts." },
@@ -63,8 +81,55 @@ export const faq = pick(written.faq, SAMPLE.faq);
 export const tracks = pick(written.tracks, SAMPLE.tracks);
 export const organisers = pick(written.organisers, SAMPLE.organisers);
 
-/** The brochure calls the programme tentative, so the page says so. */
-export const scheduleNote = "Tentative two-day programme.";
+/** The programme is not final, so the page says so. */
+export const scheduleNote = "Tentative three-day programme";
+
+/** The road to the final, in date order. An empty `steps` hides the section. */
+export const rounds = {
+  heading: "How to reach the final",
+  note: "These dates are tentative.",
+  steps: [
+    { date: "15 January", title: "Registration opens" },
+    { date: "28 February", title: "Round\u00a01 closes", text: "Submit a slide deck with your idea and why it needs quantum." },
+    { date: "2 March", title: "Round\u00a01 results" },
+    { date: "7 March", title: "Round\u00a02 closes", text: "Submit a 3-minute video with a first working version." },
+    { date: "9 March", title: "Finalists announced" },
+    { date: "11 March", title: "Finalists confirm", text: "Tell us whether you are coming or joining online." },
+    { date: "17 and 18 March", title: "Build day and final" },
+  ] as { date: string; title: string; text?: string }[],
+  reminder: "Keep 17 and 18 March free. Finalists are announced on 9 March.",
+};
+
+/** Do not name or hint at a speaker or company here until it is confirmed. An empty `items` hides the section. */
+export const talks = {
+  heading: "Talks and conversations",
+  note: "Speakers to be announced",
+  items: [
+    { format: "Keynote", topic: "Quantum computing in India: what is real today" },
+    { format: "Fireside chat", topic: "How do you build a quantum chip?" },
+    { format: "Panel", topic: "Do you need a PhD to work in quantum?" },
+    { format: "Ask me anything", topic: "Internships, research and first jobs" },
+  ],
+};
+
+/** No partner is confirmed for the sprint, so none is named. */
+export const sprint = {
+  heading: "App sprint and the golden ticket",
+  lead: "A half-day contest on 16 March to build a working app.",
+  text: "No quantum knowledge needed.",
+  note: "The sprint is part of the tentative programme.",
+  ticket: {
+    name: "Golden ticket",
+    prize: "Straight into the Quantathon build day",
+    text: "For up to two teams with an outstanding idea that has a real use for quantum.",
+  },
+};
+
+export const sponsors = {
+  text: "Want to support Quantathon 4.0? Set a challenge, back a track or meet the finalists.",
+  label: "Become a sponsor",
+  href: "mailto:srmqcc@gmail.com?subject=Sponsoring%20Quantathon%204.0",
+};
 
 /** The brochure calls the tracks proposed, so the page says so. */
 export const tracksNote = "Proposed challenge tracks";
@@ -72,14 +137,18 @@ export const tracksNote = "Proposed challenge tracks";
 /** The brochure button's label. The file itself is uploaded on the main site with the event; the button shows only once it exists. */
 export const brochure = { label: "Brochure" };
 
+/** What the three days are for, under the event's name. */
+export const nameLine = "Learn. Build. Present.";
+
 /** The lines printed on the brochure and poster. */
 export const tagline = "Imagine. Innovate. Quantum.";
-export const kind = "Two-day quantum computing hackathon";
+export const kind = "Three-day quantum computing event";
 export const statement = ["The edge of tomorrow.", "Build what comes next."];
 /** The club that runs the event. `path` is a page on the club's own site. */
 export const club = {
   short: "SQCC",
   name: "SRM Quantum Computing Club",
+  logo: "/club-logo.webp",
   text: "Quantathon is run by SQCC. The club also runs talks, workshops and competitions through the year.",
   links: [
     { label: "Visit the club", path: "/" },
