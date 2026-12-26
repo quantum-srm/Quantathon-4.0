@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { registerSchema } from "@/backend/payload";
+import { countAction } from "@/frontend/analytics";
 
 type Person = { name: string; email: string; organisation: string; phone: string };
 type Errors = Record<string, string>;
@@ -24,7 +25,7 @@ const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 /** Where a field's error sits in the `Errors` map. */
 const keyFor = (path: PropertyKey[]) => path.map(String).join(".");
 
-export function RegisterForm({ min, max, waitlist }: { min: number; max: number; waitlist: boolean }) {
+export function RegisterForm({ min, max, waitlist, clubUrl }: { min: number; max: number; waitlist: boolean; clubUrl: string }) {
   const [teamName, setTeamName] = useState("");
   const [members, setMembers] = useState<Person[]>(() => Array.from({ length: min }, () => blank()));
   const [consent, setConsent] = useState(false);
@@ -107,6 +108,7 @@ export function RegisterForm({ min, max, waitlist }: { min: number; max: number;
           leader: check.data.members[0].email,
           emailSent: body.emailSent === true,
         });
+        countAction(body.status === "WAITLISTED" ? "team_waitlisted" : "team_registered");
         attemptId.current = null;
         return;
       }
@@ -144,6 +146,11 @@ export function RegisterForm({ min, max, waitlist }: { min: number; max: number;
             We could not send the confirmation email to <strong>{done.leader}</strong> just now, but your registration is saved and the organisers have your details.
           </p>
         )}
+        <p>
+          <a href={clubUrl} rel="noopener" className="btn ghost" data-count="club_click">
+            See what else the club does
+          </a>
+        </p>
       </div>
     );
   }

@@ -5,7 +5,8 @@ import type * as Three from "three";
 
 /**
  * The live 3D layer: a besom broom that crosses the page as you scroll, and a small gold atom that
- * darts about and dodges the pointer. It sits behind the words and in front of the scenery.
+ * darts about and dodges the pointer. Both keep to the empty bands between sections (and the picture
+ * side of the hero), so they never pass behind words.
  * Decorative: without WebGL, or with reduced motion, it is simply not there.
  */
 export function Flight() {
@@ -173,6 +174,16 @@ async function fly(T: typeof Three, canvas: HTMLCanvasElement): Promise<() => vo
   resize();
   window.addEventListener("resize", resize);
 
+  // The middle of the empty band between each pair of sections, measured down the page in pixels.
+  let gaps: number[] = [];
+  const measure = () => {
+    const words = [...document.querySelectorAll("main > section > .front, main ~ section > .front")].map((el) => el.getBoundingClientRect());
+    gaps = words.slice(1).map((box, i) => words[i].bottom + Math.min((box.top - words[i].bottom) / 2, 150) + window.scrollY);
+  };
+  measure();
+  const watch = new ResizeObserver(measure);
+  watch.observe(document.body);
+
   const pointer = new T.Vector3(99, 99, 0);
   const point = (e: PointerEvent) => pointer.set((e.clientX / window.innerWidth - 0.5) * wide, (0.5 - e.clientY / window.innerHeight) * 10, 0);
   window.addEventListener("pointermove", point, { passive: true });
@@ -187,24 +198,44 @@ async function fly(T: typeof Three, canvas: HTMLCanvasElement): Promise<() => vo
   let next = 0;
   let last = performance.now();
   let first = true;
+  let jumped = false;
+  let lastBand = -1;
+  const spot = new T.Vector3();
 
   renderer.setAnimationLoop((now) => {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
     const t = now / 1000;
 
-    // One long weave down the page: a crossing for about every screen and a half you scroll.
-    const screens = window.scrollY / window.innerHeight;
-    const phase = 0.35 + screens * 2.1;
-    aim.set(Math.sin(phase) * wide * 0.36, 1.5 + Math.sin(phase * 1.7 + 0.6) * 1.5 + Math.sin(t * 1.3) * 0.18, 0);
+    // The nearest band: the broom crosses it as it travels up the window, left to right, then back.
+    const tall = window.innerHeight;
+    const hero = window.scrollY < tall * 0.55;
+    let near = 0;
+    gaps.forEach((g, i) => {
+      if (Math.abs(g - window.scrollY - tall / 2) < Math.abs(gaps[near] - window.scrollY - tall / 2)) near = i;
+    });
+    const down = hero ? 0.16 - window.scrollY / tall : (gaps[near] - window.scrollY) / tall;
+    const bandY = (0.5 - down) * 10;
+    const way = near % 2 ? 1 : -1;
+    const across = hero ? 0.24 + (window.scrollY / tall) * 0.9 : way * (0.5 - down) * 1.5;
+    const band = hero ? -1 : near;
+    aim.set(across * wide, bandY + Math.sin(t * 1.3) * 0.12, 0);
+    // A new band starts from outside the window, never by cutting across the words.
+    if (band !== lastBand && !first) {
+      broom.position.copy(aim);
+      nextDart = 0;
+      jumped = true;
+    }
+    lastBand = band;
     was.copy(broom.position);
     if (first) broom.position.copy(aim);
-    else broom.position.lerp(aim, 1 - Math.exp(-dt * 2.6));
-    speed.lerp(tail.copy(broom.position).sub(was).divideScalar(dt || 1), 0.12);
+    else broom.position.set(broom.position.x + (aim.x - broom.position.x) * (1 - Math.exp(-dt * 5)), aim.y, 0);
+    if (first || jumped) speed.set(0, 0, 0);
+    else speed.lerp(tail.set((broom.position.x - was.x) / (dt || 1), 0, 0), 0.12);
     if (Math.abs(speed.x) > 0.5) facing = Math.sign(speed.x);
     const turn = facing > 0 ? -0.35 : Math.PI + 0.35;
     broom.rotation.y += (turn - broom.rotation.y) * (1 - Math.exp(-dt * 4));
-    broom.rotation.z = 0.16 + Math.max(-0.5, Math.min(0.5, speed.y * 0.07)) + Math.sin(t * 1.1) * 0.05;
+    broom.rotation.z = 0.16 + Math.max(-0.5, Math.min(0.5, speed.x * 0.01)) + Math.sin(t * 1.1) * 0.05;
     broom.rotation.x = Math.sin(t * 0.8) * 0.12 + speed.x * 0.02;
 
     broom.updateMatrixWorld();
@@ -223,11 +254,19 @@ async function fly(T: typeof Three, canvas: HTMLCanvasElement): Promise<() => vo
 
     // The atom hangs still, then darts; it leaves at once if the pointer comes near.
     if (t > nextDart || atom.position.distanceTo(pointer) < 1.4) {
-      dart.set((Math.random() - 0.5) * wide * 0.86, (Math.random() - 0.5) * 7.5, 1);
+      // Anywhere in the band but where the broom is.
+      let x = 0;
+      for (let tries = 0; tries < 8; tries++) {
+        x = hero ? wide * (0.04 + Math.random() * 0.24) : (Math.random() - 0.5) * wide * 0.86;
+        if (hero || Math.abs(x - aim.x) > wide * 0.24) break;
+      }
+      dart.set(x, hero ? -0.9 - Math.random() * 1.2 : (Math.random() - 0.5) * 0.7, 1);
       nextDart = t + 1.6 + Math.random() * 2.4;
     }
-    if (first) atom.position.copy(dart);
-    atom.position.lerp(dart, 1 - Math.exp(-dt * 3.4));
+    spot.set(dart.x, bandY + dart.y, 1);
+    if (first || jumped) atom.position.copy(spot);
+    else atom.position.set(atom.position.x + (spot.x - atom.position.x) * (1 - Math.exp(-dt * 3.4)), spot.y, 1);
+    jumped = false;
     atom.position.y += Math.sin(t * 5) * 0.006;
     atom.rotation.y = t * 0.9;
     rings.forEach((ring, i) => (ring.rotation.z = t * (2.4 + i * 0.7)));
@@ -240,6 +279,7 @@ async function fly(T: typeof Three, canvas: HTMLCanvasElement): Promise<() => vo
   return () => {
     renderer.setAnimationLoop(null);
     window.removeEventListener("resize", resize);
+    watch.disconnect();
     window.removeEventListener("pointermove", point);
     scene.traverse((o) => {
       if (o instanceof T.Mesh || o instanceof T.Points) {

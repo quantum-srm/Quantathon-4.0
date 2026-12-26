@@ -2,13 +2,15 @@ import { NavBar } from "@/frontend/components/NavBar";
 import { Organisers } from "@/frontend/components/Organisers";
 import { Programme } from "@/frontend/components/Programme";
 import { Tracks } from "@/frontend/components/Tracks";
+import { Entangle } from "@/frontend/components/Entangle";
 import { Flight } from "@/frontend/components/Flight";
 import { Prop, Scene } from "@/frontend/components/Scene";
+import { BlochStars } from "@/frontend/components/Sigil";
 import { Wand } from "@/frontend/components/Wand";
 import { PdfPreview } from "@/frontend/components/PdfPreview";
 import { RegisterForm } from "@/frontend/components/RegisterForm";
-import { about, brochure, faq, host, kind, organisers, schedule, scheduleNote, statement, tagline, tracks, tracksNote } from "@/frontend/content";
-import { formatDay, formatSpan, formatWeekdays } from "@/frontend/format";
+import { about, brochure, club, faq, host, kind, organisers, schedule, scheduleNote, statement, tagline, tracks, tracksNote } from "@/frontend/content";
+import { calendarLink, formatDay, formatSpan, formatWeekdays } from "@/frontend/format";
 import type { EventState } from "@/backend/state";
 import { getEventState } from "@/backend/state-server";
 
@@ -16,9 +18,10 @@ import { getEventState } from "@/backend/state-server";
 export const revalidate = 30;
 
 // The hero's floating candles: left %, top %, width in rem, animation offset in seconds.
-const CANDLES = [[4, 13, 1.1, 0], [36, 9, 0.7, 1.6], [47, 26, 1, 3.1], [57, 12, 0.75, 0.8], [85, 20, 1.2, 2.4], [93, 44, 0.85, 1.1], [77, 9, 0.6, 3.7]];
+const CANDLES = [[4, 13, 1.1, 0], [36, 9, 0.7, 1.6], [47, 26, 1, 3.1], [57, 12, 0.75, 0.8], [97, 13, 0.8, 2.4], [92, 60, 0.85, 1.1], [77, 9, 0.6, 3.7]];
 
 const CLUB_URL = "https://sqcc.in";
+const SITE_URL = "https://quantathon.sqcc.in";
 
 function closedNotice(state: EventState): { title: string; text: string } {
   switch (state.reason) {
@@ -46,15 +49,19 @@ export default async function Home() {
   const posterUrl = state?.posterUrl ?? null;
   const brochureHref = state?.brochureUrl ?? null;
   const [lead, ...restAbout] = about;
+  // Before registration opens, the buttons say when it does instead of promising a form that isn't there.
+  const opensAt = state && !state.open && state.reason === "NOT_YET_OPEN" ? state.registrationOpensAt : null;
+  const registerLabel = opensAt ? `Registration opens ${formatDay(opensAt)}` : "Register your team";
 
   return (
     <>
       <NavBar
         title={title}
         links={[
-          ...(tracks.length > 0 ? [{ id: "tracks", label: "Tracks" }] : []),
-          ...(schedule.length > 0 ? [{ id: "programme", label: "Programme" }] : []),
-          { id: "register", label: "Register" },
+          ...(tracks.length > 0 ? [{ href: "#tracks", label: "Tracks" }] : []),
+          ...(schedule.length > 0 ? [{ href: "#programme", label: "Programme" }] : []),
+          { href: CLUB_URL, label: club.short, count: "club_click" },
+          { href: "#register", label: "Register", count: "register_click" },
         ]}
       />
 
@@ -80,6 +87,7 @@ export default async function Home() {
               style={{ left: `${left}%`, top: `${top}%`, width: `${size}rem`, animationDelay: `-${delay}s` }}
             />
           ))}
+          <BlochStars />
           <div className="hero-copy wrap front">
             <p className="host rise r1">
               <b>{host.institution}</b>
@@ -99,11 +107,11 @@ export default async function Home() {
               </p>
             )}
             <div className="cta rise r5">
-              <a href="#register" className="btn">
-                Register your team
+              <a href="#register" className="btn" data-count="register_click">
+                {registerLabel}
               </a>
               {brochureHref && (
-                <a href={brochureHref} className="btn ghost" target="_blank" rel="noopener">
+                <a href={brochureHref} className="btn ghost" target="_blank" rel="noopener" data-count="brochure_click">
                   {brochure.label}
                 </a>
               )}
@@ -137,11 +145,13 @@ export default async function Home() {
 
         {tracks.length > 0 && <Tracks heading={tracksNote} tracks={tracks} />}
 
+        <Entangle />
+
         {schedule.length > 0 && <Programme heading={scheduleNote} days={schedule} />}
 
         {(posterUrl || brochureHref) && (
           <section className="section" aria-label="Poster and brochure">
-            <div className="wrap front poster-block">
+            <div className={`wrap front poster-block${posterUrl ? " with-poster" : ""}`}>
             {posterUrl && (
               <figure className="poster">
                 {state?.posterType === "pdf" ? (
@@ -163,7 +173,7 @@ export default async function Home() {
               )}
               {brochureHref && (
                 <li>
-                  <a href={brochureHref} target="_blank" rel="noopener">
+                  <a href={brochureHref} target="_blank" rel="noopener" data-count="brochure_click">
                     <b>Brochure</b>
                     <span>Read or download the brochure</span>
                   </a>
@@ -206,11 +216,16 @@ export default async function Home() {
                   <p>We could not load the event details. Please try again in a few minutes.</p>
                 </div>
               ) : state.open ? (
-                <RegisterForm min={state.teamSize.min} max={state.teamSize.max} waitlist={state.waitlist && state.spotsLeft === 0} />
+                <RegisterForm min={state.teamSize.min} max={state.teamSize.max} waitlist={state.waitlist && state.spotsLeft === 0} clubUrl={CLUB_URL} />
               ) : (
                 <div className="notice" role="status">
                   <h3>{closedNotice(state).title}</h3>
                   <p>{closedNotice(state).text}</p>
+                  {opensAt && (
+                    <a href={calendarLink(`${title}: registration opens`, opensAt, SITE_URL)} className="btn" target="_blank" rel="noopener">
+                      Add a reminder to Google Calendar
+                    </a>
+                  )}
                 </div>
               )}
             </div>
@@ -244,23 +259,44 @@ export default async function Home() {
       <section className="section closing" aria-labelledby="join-h">
         <Scene name="hall" />
         <div className="wrap front">
-        <Prop name="goblets" />
-        <h2 id="join-h" className="title">
-          Join {title}
-        </h2>
-        <a href="#register" className="btn">
-          Register your team
-        </a>
+          <Prop name="goblets" />
+          <h2 id="join-h" className="title">
+            Join {title}
+          </h2>
+          <a href="#register" className="btn" data-count="register_click">
+            {registerLabel}
+          </a>
+        </div>
+      </section>
+
+      <section className="club-band" aria-labelledby="club-h">
+        <div className="wrap front club">
+          <div>
+            <h2 id="club-h">{club.name}</h2>
+            <p>{club.text}</p>
+          </div>
+          <ul>
+            {club.links.map((l) => (
+              <li key={l.path}>
+                <a href={`${CLUB_URL}${l.path}`} rel="noopener" className="btn ghost" data-count="club_click">
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
       <footer className="foot wrap front">
         <p>
           Run by the{" "}
-          <a href={CLUB_URL} rel="noopener">
+          <a href={CLUB_URL} rel="noopener" data-count="club_click">
             SRM Quantum Computing Club
           </a>
           . Challenge tracks are proposed and the programme is tentative.
+        </p>
+        <p>
+          This site counts visits with Google Analytics and Vercel. See the club&apos;s <a href={`${CLUB_URL}/privacy`} rel="noopener">privacy page</a>.
         </p>
       </footer>
     </>

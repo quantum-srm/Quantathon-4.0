@@ -182,10 +182,38 @@
   margin-top: 0.5rem;
 }
 
+/* A qubit among the stars, in the open sky beside the tower */
+.bloch {
+  position: absolute;
+  z-index: -1;
+  right: 2.5%;
+  top: 25%;
+  width: clamp(10rem, 15vw, 16rem);
+  color: #f3cf7c;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 0.5rem rgb(255 190 90 / 0.55));
+}
+
+@media (max-width: 55.99rem) {
+  .bloch {
+    right: auto;
+    left: 10%;
+    top: 5.5rem;
+    width: 7.5rem;
+  }
+}
+
 .candle {
   position: absolute;
   z-index: -1;
   aspect-ratio: 70 / 296;
+}
+
+/* The fading foot is on the picture alone, so it doesn't cut the glow into a box. */
+.candle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: url(/magic/candle.webp) center / contain no-repeat;
   -webkit-mask-image: linear-gradient(#000 80%, transparent);
   mask-image: linear-gradient(#000 80%, transparent);
@@ -227,7 +255,7 @@
   }
 
   .hero::after {
-    background: linear-gradient(transparent 30%, rgb(5 7 14 / 0.9) 58%, var(--bg));
+    background: linear-gradient(transparent 30%, rgb(5 7 14 / 0.9) 56%, var(--bg) 73%);
   }
 
   .candle {
@@ -333,11 +361,23 @@
   background: linear-gradient(transparent 35%, rgb(5 6 12 / 0.92) 78%);
 }
 
+.sigil {
+  width: 5.5rem;
+  margin: 2.5rem auto 0;
+  color: var(--accent);
+  filter: drop-shadow(0 0 0.5rem rgb(255 190 90 / 0.6));
+}
+
+.sigil .solid {
+  fill: #17120c;
+}
+
 .relic {
   width: min(100%, 17rem);
   aspect-ratio: 1;
   margin: auto auto 0.5rem;
-  background: 50% 0 / auto 100% no-repeat;
+  /* Frame 12 of 24. A plain 50% lands between two frames and shows half of each. */
+  background: calc(100% * 11 / 23) 0 / auto 100% no-repeat;
   filter: drop-shadow(0 1.5rem 1.2rem rgb(0 0 0 / 0.75));
 }
 
@@ -370,6 +410,153 @@
   .houses li:hover {
     flex-grow: 1.45;
     border-color: var(--accent);
+  }
+}
+
+/* Two entangled candles ------------------------------------------------------------------- */
+.entangle {
+  display: grid;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.entangle-section {
+  overflow: clip;
+}
+
+.entangle-words,
+.entangle-controls {
+  max-width: 36rem;
+}
+
+.entangle-words .title {
+  margin-bottom: 1.25rem;
+}
+
+.circuit {
+  display: block;
+  width: min(100%, 25rem);
+  margin-top: 1.75rem;
+  color: var(--accent);
+}
+
+.circuit .gate {
+  fill: #17120c;
+}
+
+.entangle-result {
+  margin-top: 1.25rem;
+  font-weight: 700;
+}
+
+.tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.tally div {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.tally dt {
+  color: var(--muted);
+}
+
+.tally dd {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pair i {
+  position: relative;
+  width: clamp(2.4rem, 7vw, 5.5rem);
+  aspect-ratio: 70 / 296;
+}
+
+.pair i::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  width: 18rem;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(rgb(255 178 74 / 0.5), transparent 62%);
+}
+
+.pair i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url(/magic/candle.webp) center / contain no-repeat;
+}
+
+.pair svg {
+  width: clamp(7rem, 16vw, 13rem);
+  overflow: visible;
+  fill: none;
+  stroke: var(--orbit);
+  stroke-width: 2;
+  opacity: 0.8;
+}
+
+.pair.out i::before {
+  opacity: 0;
+}
+
+.pair.out i::after {
+  -webkit-mask-image: linear-gradient(transparent 16%, #000 17%);
+  mask-image: linear-gradient(transparent 16%, #000 17%);
+  filter: brightness(0.5) saturate(0.6);
+}
+
+/* Measured: the link between them is spent. */
+.pair:not(.unknown) svg {
+  opacity: 0.18;
+}
+
+@media (min-width: 56rem) {
+  .entangle {
+    grid-template-columns: 1.1fr 1fr;
+    column-gap: 3rem;
+  }
+
+  .pair {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pair.unknown i {
+    animation: undecided 1.6s ease-in-out infinite alternate;
+  }
+
+  .pair:not(.unknown) i {
+    animation: settle 0.5s ease-out;
+  }
+}
+
+@keyframes undecided {
+  from {
+    opacity: 0.35;
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0.2;
+    filter: blur(5px);
   }
 }
 
@@ -497,7 +684,8 @@
   display: grid;
   gap: 0.2rem;
   padding: 1.25rem 1.5rem;
-  border-radius: 20px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
   background: var(--surface);
   color: var(--text);
   text-decoration: none;
@@ -522,8 +710,36 @@
   }
 }
 
+/* Poster on one side, its files on the other */
+@media (min-width: 56rem) {
+  .with-poster {
+    grid-template-columns: auto minmax(0, 24rem);
+    justify-content: center;
+    align-items: center;
+    gap: clamp(2.5rem, 6vw, 5rem);
+  }
+
+  .with-poster .files {
+    grid-template-columns: 1fr;
+  }
+}
+
 .register > * {
   min-width: 0;
+}
+
+.register-intro {
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgb(8 9 16 / 0.86);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.register-panel .notice .btn {
+  --accent-ink: #1c1206;
+  margin-top: 1.25rem;
 }
 
 .register-intro .title {
@@ -629,6 +845,43 @@
   color: var(--text);
 }
 
+.plates {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.plates .plate {
+  margin: 0;
+  height: 100%;
+  padding: 1.5rem 1.25rem;
+  border: 3px solid;
+  border-image: linear-gradient(135deg, #fbe3a1, #a8702a 22%, #f3cf7c 42%, #7d4d18 62%, #e2b25a 82%, #93601f) 1;
+  background: rgb(14 9 6 / 0.9);
+}
+
+.plates .plate b {
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  line-height: 1.25;
+  margin-bottom: 0.35rem;
+  color: var(--accent);
+}
+
+@media (min-width: 40rem) {
+  .plates {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 68rem) {
+  .plates {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
 /* Closing --------------------------------------------------------------------------------- */
 .closing .wrap {
   display: grid;
@@ -726,4 +979,47 @@
     --mx: 76%;
     --my: 62%;
   }
+}
+
+.club-band {
+  border-top: 1px solid var(--line);
+}
+
+/* The club ------------------------------------------------------------------------------ */
+
+.club {
+  display: grid;
+  gap: 1.75rem 4rem;
+  align-items: center;
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.club h2 {
+  font-size: var(--step-1);
+  margin-bottom: 0.6rem;
+}
+
+.club p {
+  margin: 0;
+  max-width: 34rem;
+  color: var(--muted);
+}
+
+.club ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+@media (min-width: 60rem) {
+  .club {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+.done .btn {
+  margin-top: 0.75rem;
 }

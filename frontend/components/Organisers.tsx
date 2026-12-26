@@ -8,7 +8,9 @@ export function initial(name: string): string {
   return words.reduce((a, b) => (b.length > a.length ? b : a), "").charAt(0);
 }
 
+/** Portraits in gold frames once photos exist; until then, engraved name plates rather than empty frames. */
 export function Organisers({ people }: { people: Organiser[] }) {
+  const framed = people.some((p) => p.photo);
   return (
     <section className="section" aria-labelledby="team-h">
       <Scene name="wall" />
@@ -16,17 +18,19 @@ export function Organisers({ people }: { people: Organiser[] }) {
         <h2 id="team-h" className="title">
           The people behind it
         </h2>
-        <ul className="portraits">
+        <ul className={framed ? "portraits" : "plates"}>
           {people.map((p) => (
             <li key={p.name}>
-              <div className="frame">
-                {p.photo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.photo} alt={p.name} width={480} height={600} loading="lazy" />
-                ) : (
-                  <span aria-hidden="true">{initial(p.name)}</span>
-                )}
+              {framed && (
+                <div className="frame">
+                  {p.photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={p.photo} alt={p.name} width={480} height={600} loading="lazy" />
+                  ) : (
+                    <span aria-hidden="true">{initial(p.name)}</span>
+                  )}
               </div>
+              )}
               <p className="plate">
                 <b>{p.name}</b>
                 {p.role}

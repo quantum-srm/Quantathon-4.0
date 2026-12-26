@@ -5,10 +5,10 @@ import { useEffect, useState } from "react";
 import "./navbar.css";
 
 /** A floating bar that draws in once you leave the top of the page and marks the section you are in. */
-export function NavBar({ title, links }: { title: string; links: { id: string; label: string }[] }) {
+export function NavBar({ title, links }: { title: string; links: { href: string; label: string; count?: string }[] }) {
   const [active, setActive] = useState("");
   const [small, setSmall] = useState(false);
-  const ids = links.map((l) => l.id).join();
+  const ids = links.flatMap((l) => (l.href.startsWith("#") ? [l.href.slice(1)] : [])).join();
 
   useEffect(() => {
     const onScroll = () => {
@@ -33,7 +33,13 @@ export function NavBar({ title, links }: { title: string; links: { id: string; l
         </a>
         <nav className="nav-links" aria-label="Sections">
           {links.map((l) => (
-            <a key={l.id} href={`#${l.id}`} className={l.id === "register" ? "nav-cta" : undefined} aria-current={active === l.id ? "location" : undefined}>
+            <a
+              key={l.href}
+              href={l.href}
+              className={l.href === "#register" ? "nav-cta" : undefined}
+              aria-current={l.href === `#${active}` ? "location" : undefined}
+              data-count={l.count}
+            >
               {l.label}
             </a>
           ))}

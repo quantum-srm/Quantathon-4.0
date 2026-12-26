@@ -1,4 +1,5 @@
 import { Relic } from "./Relic";
+import { Sigil } from "./Sigil";
 
 // Each track is a house with its own hall, colour and relic.
 const HOUSES = [
@@ -20,6 +21,7 @@ export function Tracks({ heading, tracks }: { heading: string; tracks: { name: s
             const n = i % HOUSES.length;
             return (
               <li key={t.name} style={{ backgroundImage: `url(/magic/house${n + 1}.webp)` }}>
+                <Sigil n={n} />
                 <Relic name={HOUSES[n].relic} />
                 <p className="house">{HOUSES[n].house}</p>
                 <h3>{t.name}</h3>

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Cinzel, Cinzel_Decorative, EB_Garamond } from "next/font/google";
 
+import { SiteAnalytics } from "@/frontend/components/SiteAnalytics";
+
 import "./theme.css";
 import "./globals.css";
 import "./sections.css";
@@ -24,7 +26,10 @@ export const viewport: Viewport = { themeColor: "#07090f", colorScheme: "dark" }
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${title.variable} ${heading.variable} ${story.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <SiteAnalytics />
+      </body>
     </html>
   );
 }
