@@ -112,10 +112,14 @@ export default async function Home() {
           ))}
           <BlochStars />
           <div className="hero-copy wrap front">
-            <p className="host rise r1">
-              <b>{host.institution}</b>
-              <span>{host.department}</span>
-            </p>
+            <div className="host rise r1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={club.logo} alt={`${club.name} logo`} width={192} height={192} className="club-logo" />
+              <p>
+                <b>{host.institution}</b>
+                <span>{host.department}</span>
+              </p>
+            </div>
             <h1 id="title" className="rise r2">
               {title}
             </h1>
@@ -312,9 +316,13 @@ export default async function Home() {
 
       <section className="club-band" aria-labelledby="club-h">
         <div className="wrap front club">
-          <div>
-            <h2 id="club-h">{club.name}</h2>
-            <p>{club.text}</p>
+          <div className="club-id">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={club.logo} alt="" width={192} height={192} className="club-logo" loading="lazy" />
+            <div>
+              <h2 id="club-h">{club.name}</h2>
+              <p>{club.text}</p>
+            </div>
           </div>
           <ul>
             {club.links.map((l) => (

@@ -148,6 +148,7 @@ export const statement = ["The edge of tomorrow.", "Build what comes next."];
 export const club = {
   short: "SQCC",
   name: "SRM Quantum Computing Club",
+  logo: "/club-logo.webp",
   text: "Quantathon is run by SQCC. The club also runs talks, workshops and competitions through the year.",
   links: [
     { label: "Visit the club", path: "/" },

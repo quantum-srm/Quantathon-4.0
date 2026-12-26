@@ -136,15 +136,30 @@
 }
 
 .host {
-  display: grid;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
   font-size: var(--step--1);
   line-height: 1.4;
+}
+
+.host p {
+  display: grid;
+}
+
+/* The logo is drawn on black, so it sits in its own rounded tile, as on the club's site. */
+.club-logo {
+  flex: none;
+  width: 3.5rem;
+  height: auto;
+  border-radius: 22%;
+  box-shadow: 0 0 0 1px rgb(63 208 122 / 0.4);
 }
 
 /* Keeps the second line clear of the candle beside it. */
 @media (min-width: 56rem) and (max-width: 75rem) {
   .host {
-    max-width: 24rem;
+    max-width: 28rem;
   }
 }
 
@@ -1288,6 +1303,16 @@
   align-items: center;
 }
 
+.club-id {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.club-id .club-logo {
+  width: clamp(4.5rem, 9vw, 6.5rem);
+}
+
 .club h2 {
   font-size: var(--step-1);
   margin-bottom: 0.6rem;
@@ -1308,7 +1333,7 @@
   gap: 0.75rem;
 }
 
-@media (min-width: 60rem) {
+@media (min-width: 70rem) {
   .club {
     grid-template-columns: 1fr auto;
   }
