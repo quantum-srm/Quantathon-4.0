@@ -10,6 +10,7 @@ import { Flight } from "@/frontend/components/Flight";
 import { Prop, Scene } from "@/frontend/components/Scene";
 import { BlochStars } from "@/frontend/components/Sigil";
 import { Wand } from "@/frontend/components/Wand";
+import { EventData } from "@/frontend/components/EventData";
 import { PdfPreview } from "@/frontend/components/PdfPreview";
 import { RegisterForm } from "@/frontend/components/RegisterForm";
 import {
@@ -32,6 +33,7 @@ import {
   tracks,
   tracksNote,
 } from "@/frontend/content";
+import { SITE_URL } from "@/frontend/site";
 import { calendarLink, formatDay, formatSpan, formatWeekdays } from "@/frontend/format";
 import type { EventState } from "@/backend/state";
 import { getEventState } from "@/backend/state-server";
@@ -43,7 +45,6 @@ export const revalidate = 30;
 const CANDLES = [[4, 13, 1.1, 0], [36, 9, 0.7, 1.6], [47, 26, 1, 3.1], [57, 12, 0.75, 0.8], [97, 13, 0.8, 2.4], [92, 60, 0.85, 1.1], [77, 9, 0.6, 3.7]];
 
 const CLUB_URL = "https://sqcc.in";
-const SITE_URL = "https://quantathon.sqcc.in";
 
 function closedNotice(state: EventState): { title: string; text: string } {
   switch (state.reason) {
@@ -77,6 +78,7 @@ export default async function Home() {
 
   return (
     <>
+      {state && <EventData state={state} clubUrl={CLUB_URL} />}
       <NavBar
         title={title}
         links={[
