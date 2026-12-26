@@ -1,8 +1,9 @@
-import { splitDayLabel } from "@/frontend/format";
+import type { CSSProperties } from "react";
 
 import { Prop, Scene } from "./Scene";
 
-export function Programme({ heading, days }: { heading: string; days: { time: string; title: string; note?: string }[] }) {
+/** The days as rising steps, with the candelabra standing on the first. On a phone they stack in order. */
+export function Programme({ heading, days }: { heading: string; days: { day: string; name: string; text: string }[] }) {
   return (
     <section id="programme" className="section" aria-labelledby="schedule-h">
       <Scene name="corridor" />
@@ -12,24 +13,14 @@ export function Programme({ heading, days }: { heading: string; days: { time: st
         </h2>
         <div className="days">
           <Prop name="candelabra" />
-          <ol className="day-list">
-            {days.map((s, i) => {
-              const day = splitDayLabel(s.time);
-              return (
-                <li key={i}>
-                  {day && (
-                    <p className="day-date">
-                      {day.num} {day.month}
-                    </p>
-                  )}
-                  <p className="day-label">{day ? day.label : s.time}</p>
-                  <p className="day-title">
-                    {s.title}
-                    {s.note && <small>{s.note}</small>}
-                  </p>
-                </li>
-              );
-            })}
+          <ol className="day-list" role="list">
+            {days.map((d, i) => (
+              <li key={d.day} style={{ "--step": i } as CSSProperties}>
+                <p className="day-label">{d.day}</p>
+                <h3>{d.name}</h3>
+                <p className="day-text">{d.text}</p>
+              </li>
+            ))}
           </ol>
         </div>
       </div>

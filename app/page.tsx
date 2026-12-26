@@ -1,6 +1,9 @@
 import { NavBar } from "@/frontend/components/NavBar";
 import { Organisers } from "@/frontend/components/Organisers";
 import { Programme } from "@/frontend/components/Programme";
+import { Rounds } from "@/frontend/components/Rounds";
+import { Sprint } from "@/frontend/components/Sprint";
+import { Talks } from "@/frontend/components/Talks";
 import { Tracks } from "@/frontend/components/Tracks";
 import { Entangle } from "@/frontend/components/Entangle";
 import { Flight } from "@/frontend/components/Flight";
@@ -9,7 +12,26 @@ import { BlochStars } from "@/frontend/components/Sigil";
 import { Wand } from "@/frontend/components/Wand";
 import { PdfPreview } from "@/frontend/components/PdfPreview";
 import { RegisterForm } from "@/frontend/components/RegisterForm";
-import { about, brochure, club, faq, host, kind, organisers, schedule, scheduleNote, statement, tagline, tracks, tracksNote } from "@/frontend/content";
+import {
+  about,
+  brochure,
+  club,
+  faq,
+  host,
+  kind,
+  nameLine,
+  organisers,
+  rounds,
+  schedule,
+  scheduleNote,
+  sponsors,
+  sprint,
+  statement,
+  tagline,
+  talks,
+  tracks,
+  tracksNote,
+} from "@/frontend/content";
 import { calendarLink, formatDay, formatSpan, formatWeekdays } from "@/frontend/format";
 import type { EventState } from "@/backend/state";
 import { getEventState } from "@/backend/state-server";
@@ -59,6 +81,7 @@ export default async function Home() {
         title={title}
         links={[
           ...(tracks.length > 0 ? [{ href: "#tracks", label: "Tracks" }] : []),
+          ...(rounds.steps.length > 0 ? [{ href: "#rounds", label: "Rounds" }] : []),
           ...(schedule.length > 0 ? [{ href: "#programme", label: "Programme" }] : []),
           { href: CLUB_URL, label: club.short, count: "club_click" },
           { href: "#register", label: "Register", count: "register_click" },
@@ -97,7 +120,7 @@ export default async function Home() {
               {title}
             </h1>
             <p className="sub rise r3">
-              {kind}. <span>{tagline}</span>
+              <b>{nameLine}</b> <span>{kind}</span>
             </p>
             {state && (
               <p className="when rise r4">
@@ -147,7 +170,13 @@ export default async function Home() {
 
         <Entangle />
 
+        {rounds.steps.length > 0 && <Rounds {...rounds} />}
+
         {schedule.length > 0 && <Programme heading={scheduleNote} days={schedule} />}
+
+        {talks.items.length > 0 && <Talks {...talks} />}
+
+        <Sprint {...sprint} />
 
         {(posterUrl || brochureHref) && (
           <section className="section" aria-label="Poster and brochure">
@@ -260,11 +289,23 @@ export default async function Home() {
         <Scene name="hall" />
         <div className="wrap front">
           <Prop name="goblets" />
-          <h2 id="join-h" className="title">
-            Join {title}
-          </h2>
-          <a href="#register" className="btn" data-count="register_click">
-            {registerLabel}
+          <div className="closing-panel">
+            <h2 id="join-h" className="title">
+              Join {title}
+            </h2>
+            <p>{tagline}</p>
+            <a href="#register" className="btn" data-count="register_click">
+              {registerLabel}
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section className="sponsor-band" aria-label="Sponsors">
+        <div className="wrap front sponsor">
+          <p>{sponsors.text}</p>
+          <a href={sponsors.href} className="btn">
+            {sponsors.label}
           </a>
         </div>
       </section>
@@ -293,7 +334,7 @@ export default async function Home() {
           <a href={CLUB_URL} rel="noopener" data-count="club_click">
             SRM Quantum Computing Club
           </a>
-          . Challenge tracks are proposed and the programme is tentative.
+          . Challenge tracks are proposed. The programme, round dates, talks and app sprint are tentative.
         </p>
         <p>
           This site counts visits with Google Analytics and Vercel. See the club&apos;s <a href={`${CLUB_URL}/privacy`} rel="noopener">privacy page</a>.

@@ -141,6 +141,13 @@
   line-height: 1.4;
 }
 
+/* Keeps the second line clear of the candle beside it. */
+@media (min-width: 56rem) and (max-width: 75rem) {
+  .host {
+    max-width: 24rem;
+  }
+}
+
 .host span,
 .deadline {
   color: var(--muted);
@@ -161,6 +168,11 @@
 .sub {
   font-size: var(--step-1);
   line-height: 1.4;
+}
+
+.sub b {
+  color: var(--accent);
+  font-family: var(--font-display);
 }
 
 .sub span {
@@ -561,6 +573,13 @@
 }
 
 /* Programme ------------------------------------------------------------------------------- */
+#programme .title {
+  width: fit-content;
+  padding: 0.9rem clamp(1.5rem, 3vw, 2.25rem);
+  border-left: 2px solid var(--accent);
+  background: rgb(8 9 16 / 0.86);
+}
+
 .days {
   display: grid;
   justify-items: center;
@@ -573,7 +592,7 @@
 }
 
 .prop-candelabra {
-  width: clamp(9rem, 22vw, 17rem);
+  width: 9rem;
 }
 
 .day-list {
@@ -594,41 +613,277 @@
   backdrop-filter: blur(6px);
 }
 
-.day-date {
-  font-family: var(--font-display);
-  font-size: clamp(2.2rem, 4.4vw, 3.4rem);
-  font-weight: 700;
-  line-height: 1.1;
+.day-list h3 {
+  margin-block: 0.15rem 0.75rem;
+  font-size: clamp(2.2rem, 3.8vw, 3.2rem);
   color: var(--accent);
-  margin-bottom: 0.75rem;
 }
 
 .day-label {
   font-weight: 700;
 }
 
-.day-title {
-  max-width: 34ch;
+.day-text {
+  max-width: 38ch;
 }
 
-.day-title small {
-  display: block;
-  color: var(--muted);
-}
-
-/* The candelabra stands between the two days. */
+/* Three steps of a staircase, rising to the final. The candelabra stands on the lowest. */
 @media (min-width: 56rem) {
   .days {
-    align-items: center;
+    --rise: 8rem;
+    grid-template-columns: repeat(3, 1fr);
   }
 
   .days > * {
-    grid-area: 1 / 1;
+    grid-row: 1;
+  }
+
+  .prop-candelabra {
+    grid-column: 1;
+    align-self: start;
+    width: auto;
+    height: calc(2 * var(--rise));
   }
 
   .day-list {
-    grid-template-columns: 1fr 1fr;
-    gap: clamp(15rem, 23vw, 19rem);
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    gap: 0;
+  }
+
+  .day-list li {
+    margin-top: calc((2 - var(--step)) * var(--rise));
+    border-width: 2px 0 0 1px;
+    border-top-color: var(--accent);
+    border-radius: 0;
+    background: linear-gradient(rgb(10 12 21 / 0.9) 17rem, rgb(10 12 21 / 0.45));
+  }
+}
+
+/* The road to the final: two strands that cross at every date ------------------------------- */
+.road {
+  --strand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 100' preserveAspectRatio='none'%3E%3Cpath d='M20 0C-6 32-6 68 20 100M20 0C46 32 46 68 20 100' fill='none' stroke='%23000' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.road li {
+  position: relative;
+  padding: 0 0 2.25rem 3rem;
+}
+
+.road li:last-child {
+  padding-bottom: 0;
+}
+
+.road li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.9rem;
+  width: 1.5rem;
+  height: 100%;
+  background: var(--accent);
+  opacity: 0.7;
+  -webkit-mask: var(--strand) center / 100% 100% no-repeat;
+  mask: var(--strand) center / 100% 100% no-repeat;
+}
+
+.road li::after {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  top: 0.9rem;
+  width: 0.9rem;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #fff3cf;
+  box-shadow: 0 0 1rem 0.3rem rgb(255 190 80 / 0.7);
+}
+
+.road li:last-child::after {
+  width: 1.5rem;
+  box-shadow: 0 0 1.8rem 0.7rem rgb(255 190 80 / 0.75);
+}
+
+.road-date {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.8rem;
+}
+
+.road h3 {
+  font-size: var(--step-1);
+}
+
+.road h3 + p {
+  margin-top: 0.4rem;
+}
+
+.rounds .title {
+  margin-bottom: 0.75rem;
+}
+
+.rounds .title + p {
+  margin-bottom: clamp(1.75rem, 4vw, 3rem);
+  color: var(--muted);
+}
+
+.road-reminder {
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line-strong);
+  font-size: var(--step-1);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* Laid flat, dates hang above and below the road in turn. Each starts one column after the last. */
+@media (min-width: 56rem) {
+  .road {
+    --strand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath d='M0 20C32-6 68-6 100 20M0 20C32 46 68 46 100 20' fill='none' stroke='%23000' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: auto auto;
+  }
+
+  .road li,
+  .road li:last-child {
+    grid-column: var(--n) / span 2;
+    grid-row: 2;
+    padding: 2.5rem 1rem 0 1rem;
+    border-left: 1px solid var(--line-strong);
+  }
+
+  .road li:nth-child(odd) {
+    grid-row: 1;
+    align-self: end;
+    padding-block: 0 2.5rem;
+  }
+
+  .road li:nth-child(even) {
+    align-self: start;
+  }
+
+  .road li:not(:last-child)::before {
+    top: -0.9rem;
+    width: 50%;
+    height: 1.8rem;
+  }
+
+  .road li::after {
+    left: 0;
+    top: 0;
+  }
+
+  .road li:nth-child(odd)::before {
+    top: calc(100% - 0.9rem);
+  }
+
+  .road li:nth-child(odd)::after {
+    top: 100%;
+  }
+}
+
+/* Talks: a bill of conversations, set large ------------------------------------------------- */
+.bill {
+  margin: 0;
+}
+
+.bill div {
+  display: grid;
+  gap: 0.25rem 2rem;
+  align-items: baseline;
+  padding-block: clamp(1.1rem, 2.4vw, 1.75rem);
+  border-top: 1px solid var(--line);
+}
+
+.bill dt {
+  color: var(--accent);
+  font-style: italic;
+  font-size: var(--step-1);
+}
+
+.bill dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 1.1rem + 1.4vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.talks .title {
+  margin-bottom: 0.75rem;
+}
+
+.talks .title + p {
+  margin-bottom: 2rem;
+  color: var(--muted);
+}
+
+@media (min-width: 56rem) {
+  .bill div {
+    grid-template-columns: 1fr 3fr;
+  }
+}
+
+/* The app sprint, and its golden ticket ----------------------------------------------------- */
+.sprint {
+  display: grid;
+  gap: 2.5rem 4rem;
+  align-items: center;
+}
+
+.sprint .title {
+  margin-bottom: 1.25rem;
+}
+
+.sprint .lead {
+  max-width: 30ch;
+  margin-bottom: 0.75rem;
+}
+
+.sprint .muted {
+  margin-top: 0.75rem;
+}
+
+.ticket-tilt {
+  rotate: 2deg;
+  filter: drop-shadow(0 1.5rem 1.8rem rgb(0 0 0 / 0.8)) drop-shadow(0 0 1.6rem rgb(255 190 80 / 0.25));
+}
+
+/* Round bites out of the two short sides, like a stamped ticket. */
+.ticket {
+  padding: clamp(1.75rem, 4vw, 2.75rem) clamp(2.25rem, 5vw, 3.5rem);
+  color: var(--accent-ink);
+  background: linear-gradient(115deg, #e2b25a, #ffe9ad 30%, #dca548 58%, #f7d582 80%, #cf973c);
+  -webkit-mask: radial-gradient(circle 0.55rem at 0 50%, transparent 97%, #000) 0 0 / 51% 1.6rem repeat-y,
+    radial-gradient(circle 0.55rem at 100% 50%, transparent 97%, #000) 100% 0 / 51% 1.6rem repeat-y;
+  mask: radial-gradient(circle 0.55rem at 0 50%, transparent 97%, #000) 0 0 / 51% 1.6rem repeat-y,
+    radial-gradient(circle 0.55rem at 100% 50%, transparent 97%, #000) 100% 0 / 51% 1.6rem repeat-y;
+}
+
+.ticket h3 {
+  font-family: var(--font-title), Georgia, serif;
+  font-size: clamp(1.9rem, 1.4rem + 2.2vw, 3rem);
+}
+
+.ticket-prize {
+  margin-block: 0.75rem 1.25rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 2px dashed rgb(28 18 6 / 0.45);
+  font-size: var(--step-1);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+@media (min-width: 56rem) {
+  .sprint {
+    grid-template-columns: 1fr 1.1fr;
   }
 }
 
@@ -889,8 +1144,27 @@
   text-align: center;
 }
 
+.closing-panel {
+  max-width: 100%;
+  margin-top: 1.5rem;
+  padding: clamp(1.5rem, 4vw, 2.25rem) clamp(1.25rem, 5vw, 3.5rem);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgb(8 9 16 / 0.86);
+}
+
 .closing .title {
-  margin-block: 1.5rem 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.closing-panel .btn {
+  text-wrap: balance;
+}
+
+.closing-panel p {
+  margin-bottom: 1.5rem;
+  font-style: italic;
+  font-size: var(--step-1);
 }
 
 .prop-goblets {
@@ -981,8 +1255,29 @@
   }
 }
 
+/* Sponsors: one line and a button. The padding is on the bands, outside .front, so the broom sees the gap. */
+.sponsor-band {
+  padding-block: clamp(4rem, 6vw, 4.5rem) clamp(4rem, 9vw, 7rem);
+}
+
+.sponsor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 3rem;
+}
+
+.sponsor p {
+  flex: 1 1 20rem;
+  max-width: 44rem;
+  font-size: var(--step-1);
+  line-height: 1.35;
+}
+
 .club-band {
   border-top: 1px solid var(--line);
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
 }
 
 /* The club ------------------------------------------------------------------------------ */
@@ -991,7 +1286,6 @@
   display: grid;
   gap: 1.75rem 4rem;
   align-items: center;
-  padding-block: clamp(2.5rem, 6vw, 4.5rem);
 }
 
 .club h2 {

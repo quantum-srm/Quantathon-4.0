@@ -23,7 +23,7 @@
 }
 
 .nav.small .nav-bar {
-  width: min(100%, 42rem);
+  width: min(100%, 48rem);
 }
 
 .nav-mark {
@@ -66,7 +66,7 @@
   color: var(--accent-ink);
 }
 
-@media (max-width: 39.99rem) {
+@media (max-width: 49.99rem) {
   .nav-links a:not(.nav-cta) {
     display: none;
   }

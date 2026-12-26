@@ -13,10 +13,10 @@ const story = EB_Garamond({ subsets: ["latin"], variable: "--font-story", displa
 
 export const metadata: Metadata = {
   title: "Quantathon 4.0 | SRM Quantum Computing Club",
-  description: "A two-day quantum computing hackathon, 17–18 March 2027. Imagine. Innovate. Quantum. Register your team for Quantathon 4.0.",
+  description: "Learn. Build. Present. A three-day quantum computing event, tentatively 16–18 March 2027: talks, an app sprint and the Quantathon final.",
   openGraph: {
     title: "Quantathon 4.0",
-    description: "Imagine. Innovate. Quantum.",
+    description: "Learn. Build. Present.",
     type: "website",
   },
 };
