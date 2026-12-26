@@ -26,7 +26,7 @@ text so you can style every section. That sample text never reaches a production
 | All styling | `app/globals.css` (base, buttons, form) and `app/sections.css` (hero, about, tracks, programme, organisers), or add your own CSS files |
 | Page layout, sections, order, markup | `app/page.tsx`, `app/layout.tsx` |
 | The look and feel of the form and the hero animation | `frontend/components/` |
-| Fonts (`next/font`), favicon, page title and description | `app/layout.tsx`, `app/icon.svg` |
+| Fonts (`next/font`), favicon, page title and description | `app/layout.tsx`, `app/icon.png`, `app/apple-icon.png`, `app/favicon.ico` |
 | Words: About, schedule, FAQ, tagline | `frontend/content.ts` |
 | The brochure and the poster | Uploaded on the main site when the event is created or edited, and shown here automatically (the poster in the hero, the brochure as a button). Nothing to replace in this repository. `public/Quantathon_4.0_Brochure.pdf` is only the fallback used when the main site has no brochure for the event |
 | How dates and times are written | `frontend/format.ts` |
