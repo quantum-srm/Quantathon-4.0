@@ -9,16 +9,26 @@ float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
 float fbm(vec3 p){ return n3(p)*.5 + n3(p*2.03)*.25 + n3(p*4.1)*.15 + n3(p*8.3)*.1; }
 `;
 
+/** Set for phones: the same stone without the costlier staining. */
+let plain = false;
+
 /**
  * Stains a surface by where it stands: broad patches, and rain streaks running down it. `courses` is
  * how many courses one tile of the texture holds: patches of wall then borrow a different part of the
  * tile, moved by whole courses, so the joints still meet and the repeat does not show.
  */
 function weathered<M extends T.MeshStandardMaterial>(material: M, amount: number, courses = 0): M {
+  const simple = plain;
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vAt;")
       .replace("#include <fog_vertex>", "#include <fog_vertex>\nvAt = (modelMatrix * vec4(transformed, 1.)).xyz;");
+    if (simple) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", `#include <common>\nvarying vec3 vAt;${NOISE}`)
+        .replace("#include <map_fragment>", `#include <map_fragment>\ndiffuseColor.rgb *= mix(1., .62 + n3(vAt * .16) * .38 + n3(vec3((vAt.x + vAt.z) * 1.3, vAt.y * .1, (vAt.x - vAt.z) * 1.3)) * .32, ${amount.toFixed(2)});`);
+      return;
+    }
     const shift = courses ? `vec2(.37, ${(2 / courses).toFixed(4)})` : "vec2(.41, .27)";
     const swap = (chunk: string, map: string, uv: string) =>
       chunk.replace(`texture2D( ${map}, ${uv} )`, `mix(texture2D( ${map}, ${uv} ), texture2D( ${map}, ${uv} + ${shift} ), borrowed)`);
@@ -34,7 +44,7 @@ function weathered<M extends T.MeshStandardMaterial>(material: M, amount: number
       )
       .replace("#include <normal_fragment_maps>", swap(T.ShaderChunk.normal_fragment_maps, "normalMap", "vNormalMapUv"));
   };
-  material.customProgramCacheKey = () => `weathered${amount}/${courses}`;
+  material.customProgramCacheKey = () => `weathered${amount}/${courses}/${simple}`;
   return material;
 }
 
@@ -192,7 +202,8 @@ export function carpet(field: string, border: string, round: boolean): T.CanvasT
 /** The four houses' cloth colours, in track order. */
 export const HOUSE_CLOTH = ["#a3182a", "#2a5cc8", "#1b8a58", "#d98a12"];
 
-export async function makeMaterials(sharp: number): Promise<{ materials: Materials; textures: T.Texture[] }> {
+export async function makeMaterials(sharp: number, small = false): Promise<{ materials: Materials; textures: T.Texture[] }> {
+  plain = small;
   const loader = new T.TextureLoader();
   const textures: T.Texture[] = [];
   const load = async (name: string, tile: number, colour: boolean) => {
@@ -208,7 +219,7 @@ export async function makeMaterials(sharp: number): Promise<{ materials: Materia
     const [map, normalMap] = await Promise.all([load(name, tile, true), load(`${name}-n`, tile, false)]);
     return { map, normalMap };
   };
-  const [blocks, floor, rubble, rough, slate, wood, door, velvet, parquet, damask, crag, pictures] = await Promise.all([
+  const [blocks, floor, rubble, rough, slate, wood, door, velvet, parquet, damask, crag, pictures, parchment] = await Promise.all([
     pair("blocks", 2.6),
     pair("blocks", 4.4),
     pair("rubble", 2.4),
@@ -221,13 +232,15 @@ export async function makeMaterials(sharp: number): Promise<{ materials: Materia
     pair("damask", 0.9),
     load("rock", 1, true),
     loader.loadAsync("/castle/portraits.webp"),
+    loader.loadAsync("/magic/parchment.webp"),
   ]);
   pictures.colorSpace = T.SRGBColorSpace;
   pictures.anisotropy = sharp;
   const lead = leading();
   lead.wrapS = lead.wrapT = T.RepeatWrapping;
   lead.repeat.set(0.62, 0.62);
-  textures.push(pictures, lead);
+  parchment.colorSpace = T.SRGBColorSpace;
+  textures.push(pictures, lead, parchment);
 
   const std = (o: T.MeshStandardMaterialParameters) => new T.MeshStandardMaterial(o);
   const materials: Materials = {
@@ -251,6 +264,9 @@ export async function makeMaterials(sharp: number): Promise<{ materials: Materia
     flame: new T.MeshBasicMaterial({ color: new T.Color(9, 4.4, 1.3) }),
     wax: std({ color: "#efe2c2", roughness: 0.6, emissive: "#ff9a3c", emissiveIntensity: 0.18 }),
     leather: std({ color: "#ffffff", vertexColors: true, roughness: 0.62, side: T.DoubleSide }),
+    // Sheets make their own light, so words laid over them can always be read.
+    parchment: new T.MeshBasicMaterial({ map: parchment, color: new T.Color(1.35, 1.15, 0.86) }),
+    ticket: new T.MeshBasicMaterial({ map: parchment, color: new T.Color(1.5, 1.0, 0.3) }),
     dark: new T.MeshBasicMaterial({ color: "#030304" }),
     fire: fire(),
     ...quantumMaterials(),

@@ -17,9 +17,9 @@ export class Film {
 
   constructor(private renderer: T.WebGLRenderer, private contact: boolean, samples: number) {
     this.scene = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples });
-    this.scene.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType);
+    if (contact) this.scene.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType);
     this.shade = new T.WebGLRenderTarget(4, 4, { depthBuffer: false });
-    this.glow = Array.from({ length: 6 }, () => new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false }));
+    this.glow = Array.from({ length: contact ? 6 : 5 }, () => new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false }));
     const make = (uniforms: Record<string, unknown>, fragmentShader: string, blend = false) =>
       new T.ShaderMaterial({
         uniforms: Object.fromEntries(Object.entries(uniforms).map(([k, value]) => [k, { value }])),

@@ -28,7 +28,7 @@ export type Room = {
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
 /** A many-sided room: `work` runs once per wall in a frame facing inward, wall 0 being the door's. */
-function around(m: Mason, sides: number, r: number, work: (i: number, w: number) => void) {
+export function around(m: Mason, sides: number, r: number, work: (i: number, w: number) => void) {
   const w = 2 * r * Math.tan(Math.PI / sides);
   for (let i = 0; i < sides; i++) {
     const a = (i / sides) * Math.PI * 2;
@@ -45,7 +45,7 @@ function doorWall(m: Mason, w: number, h: number, mat: string) {
   m.voussoirs(DOOR.wide, DOOR.spring, DOOR.k, 0.34, 0.14, 0, 0, 0, 8);
 }
 
-function bookcase(m: Mason, w: number, h: number, seed: number, deep = 0.34) {
+export function bookcase(m: Mason, w: number, h: number, seed: number, deep = 0.34) {
   const rnd = seeded(seed);
   for (const s of [-1, 1]) m.box("wood", 0.07, h, deep, s * (w / 2 - 0.035), 0, deep / 2);
   m.box("wood", w, h, 0.04, 0, 0, 0.02);

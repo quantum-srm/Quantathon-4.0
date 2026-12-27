@@ -163,7 +163,7 @@ automatically: an organiser handles them on the main site.
 | `app/layout.tsx` | Fonts (`next/font`), page title and description, theme colour, loads the CSS |
 | `app/theme.css` | Design tokens: colours, fonts, type scale, spacing |
 | `app/globals.css` | Base styles, buttons, registration form and footer |
-| `app/sections.css` | About, programme, rounds, talks, sprint, organisers |
+| `app/sections.css` | The form's parchment, and the closing part |
 | `app/icon.svg` | Favicon |
 | `frontend/components/PdfPreview.tsx` | Draws a page of a PDF poster as a picture in the visitor's browser (pdf.js). Needs the main site to allow cross-site reads of the file, which it does |
 
@@ -172,9 +172,9 @@ The brochure and the poster are uploaded on the main site with the event. The st
 | `frontend/content.ts` | The words: about, tracks, programme, organisers, FAQ, tagline. Empty list = section hidden in production; sample text appears only in `npm run dev` |
 | `frontend/format.ts` | Dates and times in India time (`formatDay`, `formatTime`, `formatRange`) |
 | `frontend/components/RegisterForm.tsx` | The registration form (dynamic member rows, errors, honeypot, Turnstile slot, success screen) |
-| `frontend/components/Castle.tsx`, `castle.css` | The top of the page: event name, the three days on the walk in, the four doors and each track's room. Falls back to pictures and text without WebGL |
+| `frontend/components/Castle.tsx`, `castle.css` | The whole page is one walk: the lake, the bridge, the four doors and each track's room, then the sections in `app/page.tsx` marked `data-place` (tower, gallery, hall, desk, library, lake). Every `.hung` element inside one is a sheet on a wall there, laid over it with a CSS matrix, so its words stay ordinary page text. A new sheet needs no 3D work: add a `.hung` element. Falls back to pictures and a plain list without WebGL |
 | `frontend/houses.ts` | The four houses, one per track, and the chosen one, shared by the castle and the form |
-| `frontend/castle/` | The 3D castle: `world.ts` (camera, light, entry point), `outside.ts`, `inside.ts`, `rooms.ts`, `quantum.ts` (circuits, Bloch spheres, instruments), `materials.ts`, `kit.ts` (building parts), `film.ts` (bloom, colour) |
+| `frontend/castle/` | The 3D castle: `world.ts` (camera, light, entry point), `outside.ts`, `inside.ts`, `rooms.ts`, `wing.ts` (stair tower, gallery, library, and where each sheet hangs), `candles.ts`, `broom.ts`, `quantum.ts` (circuits, Bloch spheres, instruments), `materials.ts`, `kit.ts` (building parts), `film.ts` (bloom, colour) |
 | `public/castle/` | Textures, pictures and furniture for it, and `still-*.webp`, the fallback pictures. Sources in `CREDITS.md` |
 
 ### Tests (`npm test`)

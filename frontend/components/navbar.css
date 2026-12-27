@@ -66,7 +66,14 @@
   color: var(--accent-ink);
 }
 
+/* Blurring a moving picture is slow work for a phone. */
 @media (max-width: 49.99rem) {
+  .nav-bar {
+    background: rgb(9 11 19 / 0.9);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
   .nav-links a:not(.nav-cta) {
     display: none;
   }

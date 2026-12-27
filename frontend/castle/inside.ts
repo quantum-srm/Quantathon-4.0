@@ -475,6 +475,11 @@ export type Inside = {
   doors: [T.Object3D, T.Object3D][];
   /** Move everything that moves by itself. */
   live(time: number): void;
+  /** Two candles that hang apart from the rest: undecided until measured, then both lit or both out. */
+  /** Hang the sheet the two candles stand on, and show or hide the three together. */
+  sheet(spot: { at: T.Vector3; w: number; h: number }): void;
+  show(on: boolean): void;
+  candles(state: "unknown" | "lit" | "out", time: number): void;
 };
 
 export async function makeInside(materials: Materials): Promise<Inside> {
@@ -520,6 +525,25 @@ export async function makeInside(materials: Materials): Promise<Inside> {
   sphere.group.add(rings.group);
   group.add(sphere.group);
 
+  let page: T.Group | undefined;
+  let shown = false;
+  const twins = [-1, 1].map((s) => {
+    const [body, fire] = [new Mason(), new Mason()];
+    body.lathe("wax", [[0.075, 0], [0.075, 0.62], [0.05, 0.635], [0.001, 0.625]], 16, 0, 0, 0);
+    flame(fire, 0, 0.64, 0, 0.24);
+    const g = new T.Group();
+    const lit = fire.build(materials);
+    g.add(body.build(materials), lit);
+    g.position.set(s * 0.72, 5.72, -26);
+    group.add(g);
+    return { g, lit };
+  });
+  const tie = new Mason();
+  for (const turn of [0, Math.PI]) trace(tie, "wire", Array.from({ length: 49 }, (_, i): Pt => [-0.6 + i * 0.025, Math.sin((i / 48) * Math.PI * 3 + turn) * 0.16]), 0.022);
+  const link = tie.build(materials);
+  link.position.set(0, 6.1, -26);
+  group.add(link);
+
   const candles = floating(materials);
   group.add(candles);
 
@@ -555,6 +579,30 @@ export async function makeInside(materials: Materials): Promise<Inside> {
       sphere.live(time);
       rings.live(time);
       sphere.group.position.y = 9.3 + Math.sin(time * 0.5) * 0.1;
+    },
+    sheet({ at, w, h }) {
+      const s = new Mason();
+      s.quad("parchment", [-w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, h / 2, 0], [-w / 2, h / 2, 0], [[0.12, 0.12], [0.88, 0.12], [0.88, 0.88], [0.12, 0.88]]);
+      s.frame(w, h, 0.11, 0, 0, -0.03, "gilt");
+      page = s.build(materials);
+      page.position.copy(at);
+      page.visible = shown;
+      group.add(page);
+    },
+    show(on) {
+      shown = on;
+      if (page) page.visible = on;
+      for (const { g } of twins) g.visible = on;
+    },
+    candles(state, time) {
+      link.visible = shown && state === "unknown";
+      twins.forEach(({ lit }) => {
+                lit.visible = state !== "out";
+        // Undecided: neither one thing nor the other, and always in step.
+        const much = state === "unknown" ? 0.45 + 0.35 * Math.sin(time * 6) : 1;
+        lit.scale.setScalar(much);
+        lit.position.y = 0.64 * (1 - much);
+      });
     },
   };
 }

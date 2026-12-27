@@ -23,7 +23,7 @@ text so you can style every section. That sample text never reaches a production
 | What | Where |
 | --- | --- |
 | Colours, fonts, sizes, spacing tokens | `app/theme.css` |
-| All styling | `app/globals.css` (base, buttons, form) and `app/sections.css` (about, programme, rounds, organisers), `frontend/components/castle.css` (the castle and track picker), or add your own CSS files |
+| All styling | `app/globals.css` (base, buttons, form) and `app/sections.css` (the form's parchment, the closing part), `frontend/components/castle.css` (the castle, the track picker and every sheet that hangs on a wall), or add your own CSS files |
 | Page layout, sections, order, markup | `app/page.tsx`, `app/layout.tsx` |
 | The look and feel of the form and the castle | `frontend/components/`, `frontend/castle/` |
 | Each house's name, room, starting ideas and reading list | `frontend/houses.ts` (the track names themselves are in `backend/payload.ts`) |

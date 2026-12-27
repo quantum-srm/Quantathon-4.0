@@ -1,13 +1,12 @@
+import type { CSSProperties } from "react";
+
 import { NavBar } from "@/frontend/components/NavBar";
 import { Organisers } from "@/frontend/components/Organisers";
-import { Programme } from "@/frontend/components/Programme";
 import { Rounds } from "@/frontend/components/Rounds";
 import { Sprint } from "@/frontend/components/Sprint";
 import { Talks } from "@/frontend/components/Talks";
 import { Castle } from "@/frontend/components/Castle";
 import { Entangle } from "@/frontend/components/Entangle";
-import { Flight } from "@/frontend/components/Flight";
-import { Prop, Scene } from "@/frontend/components/Scene";
 import { EventData } from "@/frontend/components/EventData";
 import { PdfPreview } from "@/frontend/components/PdfPreview";
 import { RegisterForm } from "@/frontend/components/RegisterForm";
@@ -66,7 +65,6 @@ export default async function Home() {
   // The brochure and poster are uploaded on the main site with the event; this page only shows them.
   const posterUrl = state?.posterUrl ?? null;
   const brochureHref = state?.brochureUrl ?? null;
-  const [lead, ...restAbout] = about;
   // Before registration opens, the buttons say when it does instead of promising a form that isn't there.
   const opensAt = state && !state.open && state.reason === "NOT_YET_OPEN" ? state.registrationOpensAt : null;
   const registerLabel = opensAt ? `Registration opens ${formatDay(opensAt)}` : "Register your team";
@@ -85,13 +83,12 @@ export default async function Home() {
         ]}
       />
 
-      <Flight />
-
       <main id="top">
         <Castle
           heading={tracksNote}
           tracks={tracks}
           days={schedule}
+          daysNote={scheduleNote}
           open={state?.open === true}
           top={
             <>
@@ -131,42 +128,23 @@ export default async function Home() {
               {state?.registrationClosesAt && state.open && <p className="deadline">Registration closes on {formatDay(state.registrationClosesAt)}.</p>}
             </>
           }
-        />
-
-        <section className="section about" aria-label="About">
-          <Scene name="owl" className="owl" />
-          <div className="wrap front">
-            <div className="letter">
-              <h2 className="title">
-                {statement.map((line) => (
-                  <span key={line}>{line}</span>
-                ))}
-              </h2>
-              {about.length > 0 && (
-                <>
-                  <p className="letter-lead">{lead}</p>
-                  {restAbout.map((p, i) => (
-                    <p key={i}>{p}</p>
-                  ))}
-                </>
-              )}
-            </div>
-          </div>
-        </section>
-
-        <Entangle />
-
-        {schedule.length > 0 && <Programme heading={scheduleNote} days={schedule} />}
+          letter={
+            <>
+              <h2>{statement.join(" ")}</h2>
+              {about.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+            </>
+          }
+        >
 
         {rounds.steps.length > 0 && <Rounds {...rounds} />}
 
         {talks.items.length > 0 && <Talks {...talks} />}
 
-        <Sprint {...sprint} />
-
         {(posterUrl || brochureHref) && (
-          <section className="section" aria-label="Poster and brochure">
-            <div className={`wrap front poster-block${posterUrl ? " with-poster" : ""}`}>
+          <section className="place" data-place="gallery" style={{ "--n": 1 } as CSSProperties} aria-label="Poster and brochure">
+            <div className="hung poster-block">
             {posterUrl && (
               <figure className="poster">
                 {state?.posterType === "pdf" ? (
@@ -199,9 +177,12 @@ export default async function Home() {
           </section>
         )}
 
-        <section id="register" className="section" aria-labelledby="register-h">
-          <Scene name="library" />
-          <div className="wrap front register">
+        <Sprint {...sprint} />
+
+        <Entangle />
+
+        <section id="register" className="station" data-place="desk" aria-labelledby="register-h">
+          <div className="register">
             <div className="register-intro">
               <h2 id="register-h" className="title">
                 Register your team
@@ -248,33 +229,22 @@ export default async function Home() {
         </section>
 
         {faq.length > 0 && (
-          <section className="section" aria-labelledby="faq-h">
-            <div className="wrap front questions">
-            <div>
-              <h2 id="faq-h" className="title">
-                Frequently asked questions
-              </h2>
-              <Prop name="lantern" />
-            </div>
-            <div className="faq">
+          <section className="place" data-place="library" style={{ "--n": faq.length } as CSSProperties} aria-labelledby="faq-h">
+            <ul role="list">
               {faq.map((f, i) => (
-                <details key={i}>
-                  <summary>{f.question}</summary>
+                <li key={f.question} className="hung">
+                  {i === 0 && <h2 id="faq-h">Frequently asked questions</h2>}
+                  <h3>{f.question}</h3>
                   <p>{f.answer}</p>
-                </details>
+                </li>
               ))}
-            </div>
-            </div>
+            </ul>
           </section>
         )}
-      </main>
+        {organisers.length > 0 && <Organisers people={organisers} />}
 
-      {organisers.length > 0 && <Organisers people={organisers} />}
-
-      <section className="section closing" aria-labelledby="join-h">
-        <Scene name="hall" />
-        <div className="wrap front">
-          <Prop name="goblets" />
+      <section className="station closing" data-place="lake" aria-labelledby="join-h">
+        <div>
           <div className="closing-panel">
             <h2 id="join-h" className="title">
               Join {title}
@@ -287,6 +257,7 @@ export default async function Home() {
         </div>
       </section>
 
+      <div className="after">
       <section className="sponsor-band" aria-label="Sponsors">
         <div className="wrap front sponsor">
           <p>{sponsors.text}</p>
@@ -330,6 +301,9 @@ export default async function Home() {
           This site counts visits with Google Analytics and Vercel. See the club&apos;s <a href={`${CLUB_URL}/privacy`} rel="noopener">privacy page</a>.
         </p>
       </footer>
+      </div>
+        </Castle>
+      </main>
     </>
   );
 }

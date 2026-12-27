@@ -1,10 +1,13 @@
 import * as T from "three";
 import { Film } from "./film";
 import { DOORS, DOOR, makeInside, type Inside } from "./inside";
+import { makeAtom, makeBroom } from "./broom";
+import { pair } from "./candles";
 import { rest } from "./kit";
 import { makeMaterials, type Materials } from "./materials";
 import { GATE, Lake, makeOutside, makeSky } from "./outside";
 import { makeRoom, type Lamp, type Room } from "./rooms";
+import { makeWing, spots, type Place, type Sheet, type Spot, type Wing } from "./wing";
 
 /**
  * Runs the castle: where the camera is for a given point in the scroll, which part of the castle is
@@ -18,7 +21,10 @@ export type Frame = {
   doors: ({ x: number; y: number; tall: number } | null)[];
   /** The house whose room the camera is standing in, once it has arrived. */
   inRoom: number | null;
+  /** For each sheet in view, the CSS matrix that lays its words over it, and how solid they are. */
+  sheets: ({ matrix: string; solid: number } | null)[];
 };
+type Pose = { pos: T.Vector3; look: T.Vector3; fov: number };
 
 type Stop = { at: number; pos: number[]; look: number[]; fov: number; light: number; inside?: true };
 
@@ -35,10 +41,15 @@ const WAY: Stop[] = [
   { at: 0.72, pos: [0, 1.9, 7.5], look: [0, 3.6, -8], fov: 55, light: 1.2, inside: true },
   { at: 0.77, pos: [0, 1.9, -1.5], look: [0, 3.2, -18], fov: 56, light: 1.05, inside: true },
   { at: 0.85, pos: [0, 1.95, -15.5], look: [0, 6, -34], fov: 58, light: 1, inside: true },
-  { at: 0.905, pos: [0, 2.1, -19.5], look: [0, 22, -37], fov: 62, light: 1, inside: true },
-  { at: 0.95, pos: [0, 2.2, -20.4], look: [0, 15, -40], fov: 60, light: 1, inside: true },
+  { at: 0.92, pos: [0, 2.1, -19.5], look: [0, 13, -38], fov: 60, light: 1, inside: true },
   { at: 1, pos: [0, 2.3, -21], look: [0, 4.7, -46], fov: 57, light: 1.05, inside: true },
 ];
+
+/** How fast the stops go by at each stop, chosen so the camera never lurches as it passes one (Fritsch and Carlson). */
+const PACE = (() => {
+  const step = WAY.slice(1).map((s, i) => 1 / (s.at - WAY[i].at));
+  return WAY.map((_, i) => (i === 0 ? step[0] : i === WAY.length - 1 ? step[i - 1] : 2 / (1 / step[i - 1] + 1 / step[i])));
+})();
 
 const WARM = "#ffbf82";
 /** World positions while outside; the last two stay lit as you come in through the gate. */
@@ -82,7 +93,18 @@ export class CastleWorld {
   private rooms: (Room | undefined)[] = [];
   private moonlight = new T.DirectionalLight("#bccdff", 5);
   private fill = new T.HemisphereLight("#5b7bb4", "#2a2620", 2.4);
-  private lamps = Array.from({ length: LAMPS }, () => ({ light: new T.PointLight("#fff", 0, 10, 1.8), from: null as Lamp | null, to: null as Lamp | null, frame: "", swap: 1 }));
+  private lamps: { light: T.PointLight; from: Lamp | null; to: Lamp | null; frame: string; swap: number }[];
+  /** The door a phone is showing, and how the camera stands before it. */
+  private facing = 0;
+  private stand = new T.Vector3();
+  private toward = new T.Vector3();
+  private lift = 0;
+  private beside = true;
+  private sheets: Sheet[] = [];
+  private where: (Spot | null)[] = [];
+  private wing: Wing | null = null;
+  private flyers: { broom: T.Group; atom: T.Group; rings: T.Object3D[] } | null = null;
+  private idle = 0;
   private lit = "";
   private way!: { pos: T.CatmullRomCurve3; look: T.CatmullRomCurve3 };
   private target = 0;
@@ -111,12 +133,14 @@ export class CastleWorld {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
-    this.film = new Film(renderer, !o.small, o.small ? 0 : 4);
+    this.film = new Film(renderer, !o.small, o.small ? 2 : 4);
+    // Every lamp is paid for by every point on the screen, so a phone gets fewer.
+    this.lamps = Array.from({ length: o.small ? 5 : LAMPS }, () => ({ light: new T.PointLight("#fff", 0, 10, 1.8), from: null, to: null, frame: "", swap: 1 }));
   }
 
   /** Cut the stone. Pauses between the big pieces so the page stays responsive. */
   async build() {
-    const { materials, textures } = await makeMaterials(Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
+    const { materials, textures } = await makeMaterials(Math.min(this.o.small ? 4 : 8, this.renderer.capabilities.getMaxAnisotropy()), this.o.small);
     if (this.dead) return;
     this.materials = materials;
     this.textures = textures;
@@ -124,7 +148,7 @@ export class CastleWorld {
     scene.fog = new T.FogExp2("#0c1728", 0.0013);
     const moon = new T.Vector3(0.42, 0.36, -0.83).normalize();
     this.sky = makeSky(moon);
-    this.lake = new Lake(this.o.small ? 512 : 1024, moon);
+    this.lake = new Lake(this.o.small ? 384 : 1024, moon);
     scene.add(this.sky.mesh, this.lake.mesh);
     await rest();
     if (this.dead) return;
@@ -189,12 +213,109 @@ export class CastleWorld {
   /** While the visitor reads the title: raise the four rooms and compile what they need. */
   private async later() {
     const pause = () => new Promise((r) => setTimeout(r, 120));
+    await pause();
+    if (this.dead) return;
+    this.beyond();
     for (let h = 0; h < 4; h++) {
       await pause();
       if (this.dead) return;
       this.raise(h);
     }
+    const bark = await Promise.all(["bark", "bark-normal"].map((n) => new T.TextureLoader().loadAsync(`/magic/${n}.webp`)));
+    this.textures.push(...bark);
+    if (this.dead) return;
+    const { atom, rings } = makeAtom();
+    this.flyers = { broom: makeBroom(bark[0], bark[1]), atom, rings };
+    this.flyers.broom.scale.setScalar(0.8);
+    atom.scale.setScalar(0.32);
+    this.inn.group.add(this.flyers.broom, atom);
     await this.film.prepare(this.scene, this.camera);
+  }
+
+  /** The tower, the gallery and the library, built the first time they are needed. */
+  private beyond(): Wing {
+    if (!this.wing) {
+      this.wing = makeWing(this.materials, this.sheets, this.where);
+      this.wing.group.visible = false;
+      this.scene.add(this.wing.group);
+      const n = this.sheets.findIndex((s) => s.place === "hall");
+      if (n >= 0) this.inn.sheet(this.where[n]!);
+    }
+    return this.wing;
+  }
+
+  private frameOf(place: Place): T.Object3D {
+    return place === "tower" || place === "gallery" || place === "library" ? this.beyond().places[place] : this.inn.group;
+  }
+
+  /** Where to stand at a stop after the doors: square to its sheet, near enough to read it on this screen. */
+  private pose(n: number): Pose {
+    const s = this.sheets[n];
+    const frame = this.frameOf(s.place);
+    const spot = this.where[n];
+    const fov = 50;
+    if (!spot) return { pos: frame.localToWorld(new T.Vector3(0, 2.6, -19.6)), look: frame.localToWorld(new T.Vector3(0, 6, -46)), fov: 58 };
+    const { aspect } = this.camera;
+    const upright = aspect < 1.25;
+    const up = Math.tan((fov * Math.PI) / 360);
+    const away = Math.max(spot.w / (2 * (upright ? Math.min(0.84, 0.5 / aspect) : Math.max(0.27, 0.36 / aspect)) * up * aspect), spot.h / (2 * 0.68 * up));
+    const [sin, cos] = [Math.sin(spot.ry), Math.cos(spot.ry)];
+    // On a wide screen the sheet stands to one side, so its surroundings are seen too.
+    const aside = upright || s.place === "hall" ? 0 : (n % 2 ? 1 : -1) * away * 0.2;
+    const raise = away * (s.place === "hall" ? 0.13 : 0.035);
+    const { x, y, z } = spot.at;
+    return {
+      pos: frame.localToWorld(new T.Vector3(x + sin * away, y + raise, z + cos * away)),
+      look: frame.localToWorld(new T.Vector3(x + cos * aside, y + raise, z - sin * aside)),
+      fov,
+    };
+  }
+
+  /** Between two stops. Neighbours in one place are walked between; from place to place you go through the dark. */
+  private tour(p: number): Pose & { place: Place; dark: number } {
+    const doors: Pose = { pos: this.way.pos.getPoint(1), look: this.way.look.getPoint(1), fov: 57 };
+    const at = (n: number): Pose => (n < 0 ? doors : this.pose(n));
+    const placeOf = (n: number): Place => (n < 0 ? "hall" : this.sheets[n].place);
+    const n = Math.min(this.sheets.length - 1, Math.floor(p) - 2);
+    const t = p - 2 - n;
+    if (n === this.sheets.length - 1 || t === 0) return { ...at(n), place: placeOf(n), dark: 0 };
+    const [a, b] = [at(n), at(n + 1)];
+    const [from, to] = [placeOf(n), placeOf(n + 1)];
+    const inHall = (q: Place) => q === "hall" || q === "desk";
+    if (from === to || (inHall(from) && inHall(to) && n >= 0)) return { pos: a.pos.lerp(b.pos, t), look: a.look.lerp(b.look, t), fov: T.MathUtils.lerp(a.fov, b.fov, t), place: t < 0.5 ? from : to, dark: 0 };
+    // Out: towards what is ahead. In: from a few steps back.
+    if (t < 0.5) {
+      const goal = n < 0 ? this.inn.group.localToWorld(new T.Vector3(12.4, 11.7, -28.25)) : a.pos.clone().lerp(a.look, 0.3);
+      const beyond = n < 0 ? this.inn.group.localToWorld(new T.Vector3(20, 11.6, -28.25)) : a.look;
+      const e = ease(t * 2);
+      return { pos: a.pos.lerp(goal, e), look: a.look.clone().lerp(beyond, ease(clamp(t * 3))), fov: a.fov, place: from, dark: between(t, 0.36, 0.5) };
+    }
+    const back = b.pos.clone().sub(b.look).setY(0).normalize().multiplyScalar(to === "tower" ? 0.8 : 3);
+    return { pos: b.pos.addScaledVector(back, 1 - ease((t - 0.5) * 2)), look: b.look, fov: b.fov, place: to, dark: 1 - between(t, 0.5, 0.66) };
+  }
+
+  /** Lay the words of the sheets near this stop over the sheets themselves. */
+  private overlay(p: number, place: Place): Frame["sheets"] {
+    const { w, h } = this.size;
+    const { camera } = this;
+    const screen = new T.Matrix4().set(w / 2, 0, 0, w / 2, 0, -h / 2, 0, h / 2, 0, 0, 1, 0, 0, 0, 0, 1);
+    screen.multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
+    return this.sheets.map((s, n) => {
+      const spot = this.where[n];
+      const solid = clamp((1.15 - Math.abs(p - 2 - n)) * 4);
+      if (!spot || solid === 0 || p < 1.4 || (s.place === "hall" ? place !== "hall" && place !== "desk" : s.place !== place)) return null;
+      const m = this.frameOf(s.place).matrixWorld.clone();
+      m.multiply(new T.Matrix4().makeRotationY(spot.ry).setPosition(spot.at));
+      const [cx, cy] = [spot.w / 2, spot.h / 2];
+      // Behind the eye there is no picture to lay it on.
+      for (const x of [-cx, cx]) if (new T.Vector3(x, 0, 0).applyMatrix4(m).applyMatrix4(camera.matrixWorldInverse).z > -0.4) return null;
+      const k = spot.w / s.w;
+      m.multiply(new T.Matrix4().set(k, 0, 0, -cx, 0, -k, 0, cy, 0, 0, k, 0.012, 0, 0, 0, 1)).premultiply(screen);
+      const e = m.elements;
+      const by = 1 / e[15];
+      // Flattened in depth: the browser only has to place it, not sort it.
+      return { matrix: `matrix3d(${[e[0], e[1], 0, e[3], e[4], e[5], 0, e[7], 0, 0, 1, 0, e[12], e[13], 0, e[15]].map((v, i) => (i === 10 ? 1 : v * by).toFixed(7)).join()})`, solid };
+    });
   }
 
   resize(w: number, h: number) {
@@ -213,20 +334,34 @@ export class CastleWorld {
     this.camera.aspect = w / h;
   }
 
-  /** How far the page has been scrolled along the stage, 0 to 1. */
+  /** The stops after the doors, in page order. Call once, before `build`. */
+  hang(sheets: Sheet[]) {
+    this.sheets = sheets;
+    this.where = spots(sheets);
+  }
+  /** Where the page is: 0 at the lake, 1 before the doors, then one for each stop after them. */
   setWay(p: number) {
-    this.target = clamp(p);
-    if (this.o.still) {
-      if (Math.abs(this.now - this.target) > 0.2) this.blink = 1;
-      this.now = this.target;
+    const next = clamp(p, 0, 1 + this.sheets.length);
+    // A link or the Back button can move the page a long way at once: cut there instead of racing.
+    const far = Math.abs(next - this.target) > 1.6 || Math.abs(Math.min(1, next) - Math.min(1, this.target)) > 0.3;
+    this.target = next;
+    if (far || this.o.still) {
+      if (Math.abs(this.now - next) > 0.05) this.blink = 1;
+      this.now = next;
     }
   }
+  /** On a tall screen the doors are shown one at a time. */
+  face(house: number) {
+    this.facing = house;
+  }
   setPointer(x: number, y: number) {
+    if (this.o.small) return;
     this.point.set(x, y);
   }
 
   /** Walk into a house's room, or back out to the hall with null. */
-  enter(house: number | null) {
+  enter(house: number | null, beside = true) {
+    if (house !== null) this.beside = beside;
     if (house === this.house) return;
     if (house !== null) {
       this.room(house);
@@ -279,9 +414,11 @@ export class CastleWorld {
     this.last = performance.now();
     const tick = (t: number) => {
       this.running = requestAnimationFrame(tick);
+      // Someone reading or typing on a phone does not need sixty pictures a second.
+      if (this.o.small && this.settled() && ++this.idle % 3) return;
       const dt = Math.min(0.1, (t - this.last) / 1000);
       this.last = t;
-      this.adapt(dt);
+      if (!this.idle) this.adapt(dt);
       this.step(dt);
     };
     this.running = requestAnimationFrame(tick);
@@ -291,11 +428,19 @@ export class CastleWorld {
     this.running = 0;
   }
 
+  private settled(): boolean {
+    const quiet = Math.abs(this.target - this.now) < 0.0005 && this.blink === 0 && this.walk === (this.house === null ? 0 : 1) && this.lamps[0].swap === 1 && this.now > 1.2;
+    if (!quiet) this.idle = 0;
+    return quiet;
+  }
+
   /** Draw fewer pixels when frames come late, and more again when there is time to spare. */
   private adapt(dt: number) {
+    // Below this a phone's picture turns to mush.
+    const least = this.o.small ? 0.7 : 0.5;
     if (dt > 1 / 40) { this.slow++; this.quick = 0; } else if (dt < 1 / 55) { this.quick++; this.slow = Math.max(0, this.slow - 0.5); }
-    if (this.slow > 24 && this.size.scale > 0.5) {
-      this.size.scale = Math.max(0.5, this.size.scale * 0.85);
+    if (this.slow > 24 && this.size.scale > least) {
+      this.size.scale = Math.max(least, this.size.scale * 0.85);
       this.slow = 0;
       this.fit();
     } else if (this.quick > 600 && this.size.scale < 1) {
@@ -309,22 +454,55 @@ export class CastleWorld {
     const { camera, inn, out } = this;
     const still = this.o.still;
     if (!still) this.time += dt;
-    this.now += (this.target - this.now) * (1 - Math.exp(-dt * 4.2));
+    this.now += (this.target - this.now) * (1 - Math.exp(-dt * (this.o.small ? 8 : 4.2)));
     if (Math.abs(this.target - this.now) < 0.00005) this.now = this.target;
     if (!still) this.walk = clamp(this.walk + (this.house === null ? -dt / 2 : dt / 3.4));
     this.blink = Math.max(0, this.blink - dt * 2.2);
-    const p = this.now;
+    const stop = this.now;
+    const tour = stop > 1 ? this.tour(stop) : null;
+    const place = tour?.place ?? "hall";
+    const away = place === "tower" || place === "gallery" || place === "library";
+    if (tour && (away || place === "lake")) {
+      // No room can be entered from here, so none is left half open.
+      this.walk = 0;
+      this.shown = null;
+    }
+    // The walk in, as the rest of this function knows it: the last stop is the lake again.
+    const p = place === "lake" ? 0.07 : Math.min(1, stop);
 
     // Where on the way.
     let i = 0;
     while (i < WAY.length - 2 && p > WAY[i + 1].at) i++;
-    const t = clamp((p - WAY[i].at) / (WAY[i + 1].at - WAY[i].at));
+    const wide = WAY[i + 1].at - WAY[i].at;
+    const x = clamp((p - WAY[i].at) / wide);
+    const [a0, a1] = [PACE[i] * wide, PACE[i + 1] * wide];
+    const t = clamp(x * x * (3 - 2 * x) + x * (1 - x) * ((1 - x) * a0 - x * a1));
     const u = (i + t) / (WAY.length - 1);
     const pos = this.way.pos.getPoint(u);
     const look = this.way.look.getPoint(u);
     let fov = T.MathUtils.lerp(WAY[i].fov, WAY[i + 1].fov, t);
+    if (tour && place !== "lake") {
+      pos.copy(tour.pos);
+      look.copy(tour.look);
+      fov = tour.fov;
+    }
     let light = T.MathUtils.lerp(WAY[i].light, WAY[i + 1].light, t);
     let reach = T.MathUtils.lerp(1.6, 0.8, between(p, 0.4, 0.7));
+
+    const { small } = this.o;
+    const upright = camera.aspect < 1.25;
+    // Upright screens stand before one door at a time.
+    const before = upright ? between(p, 0.94, 1) * (1 - between(stop, 1.02, 1.3)) : 0;
+    if (before > 0) {
+      const d = DOORS[this.facing];
+      const at = (away: number, y: number) => inn.group.localToWorld(new T.Vector3(d.x + Math.sin(d.ry) * away, y, d.z + Math.cos(d.ry) * away));
+      const swing = before < 0.05 || still ? 1 : 1 - Math.exp(-dt * 5);
+      this.stand.lerp(at(12.5, 2.6), swing);
+      this.toward.lerp(at(0, 4.3), swing);
+      pos.lerp(this.stand, before);
+      look.lerp(this.toward, before);
+      fov = T.MathUtils.lerp(fov, 48, before);
+    }
 
     // Through a house door.
     const w = ease(this.walk);
@@ -332,14 +510,14 @@ export class CastleWorld {
     if (room && w > 0) {
       const d = DOORS[this.shown!];
       const g = inn.group;
-      const before = g.localToWorld(new T.Vector3(d.x + Math.sin(d.ry) * 5.5, 1.9, d.z + Math.cos(d.ry) * 5.5));
+      const porch = g.localToWorld(new T.Vector3(d.x + Math.sin(d.ry) * 5.5, 1.9, d.z + Math.cos(d.ry) * 5.5));
       const door = g.localToWorld(new T.Vector3(d.x - Math.sin(d.ry) * 9, 2, d.z - Math.cos(d.ry) * 9));
       const eye = room.group.localToWorld(new T.Vector3(...room.eye));
       const aim = room.group.localToWorld(new T.Vector3(...room.look));
       const a = clamp(w / 0.5);
       const b = clamp((w - 0.42) / 0.58);
       look.lerp(door, ease(clamp(w / 0.4))).lerp(aim, ease(b));
-      pos.lerp(before, a).lerp(eye, b);
+      pos.lerp(porch, a).lerp(eye, b);
       fov = T.MathUtils.lerp(fov, 58, w);
       light = T.MathUtils.lerp(light, room.exposure, w);
       reach = T.MathUtils.lerp(reach, 0.5, w);
@@ -347,21 +525,23 @@ export class CastleWorld {
 
     // Tall screens see less to the sides, so they are given a wider lens.
     const tall = Math.max(0, 1.25 - camera.aspect);
-    camera.fov = Math.min(80, fov * (1 + tall * 0.42));
+    camera.fov = Math.min(80, fov * (1 + tall * 0.42 * (1 - before) * (tour && place !== "desk" ? 0 : 1) * between(p, 0.02, 0.3)));
     // In a room the panel covers part of the picture: move the middle of the view clear of it.
-    const shift = between(w, 0.45, 1);
-    if (shift > 0) {
-      const [vw, vh] = [this.size.w, this.size.h];
-      const side = vw > 860;
-      camera.setViewOffset(vw, vh, side ? -vw * 0.16 * shift : 0, side ? 0 : vh * 0.24 * shift, vw, vh);
-    } else if (camera.view) camera.clearViewOffset();
+    const shift = this.beside ? between(w, 0.45, 1) : 0;
+    const [vw, vh] = [this.size.w, this.size.h];
+    const side = !upright;
+    // On a narrow screen the words have the foot of the picture to themselves, so the view sits above them.
+    const lift = side ? 0 : w > 0.3 ? (this.beside ? 0.25 : 0) : stop < 0.045 ? -0.07 : stop < 1.2 ? 0.15 : 0;
+    this.lift += (lift - this.lift) * (still ? 1 : 1 - Math.exp(-dt * 4));
+    if (shift > 0 || Math.abs(this.lift) > 0.001) camera.setViewOffset(vw, vh, side ? -vw * 0.16 * shift : 0, vh * this.lift, vw, vh);
+    else if (camera.view) camera.clearViewOffset();
 
     const k = 1 - Math.exp(-dt * 3);
     this.lean.lerp(this.point, k);
     camera.position.copy(pos);
-    if (!still) camera.position.y += Math.sin(this.time * 0.7) * 0.02 * (p > 0.5 ? 1 : 12);
+    if (!still && !small && !tour) camera.position.y += Math.sin(this.time * 0.7) * 0.02 * (p > 0.5 ? 1 : 12);
     camera.lookAt(look);
-    const free = 0.05 + 0.06 * between(p, 0.8, 1);
+    const free = away ? 0.025 : 0.05 + 0.06 * between(p, 0.8, 1);
     camera.rotateY(-this.lean.x * free);
     camera.rotateX(-this.lean.y * free * 0.6);
     camera.updateProjectionMatrix();
@@ -374,24 +554,42 @@ export class CastleWorld {
     out.group.visible = !isIn;
     out.beyond.visible = open === 0;
     this.lake.mesh.visible = this.sky.mesh.visible = !isIn;
-    inn.group.visible = p > 0.5;
+    inn.group.visible = p > 0.5 && !away;
+    if (this.wing) {
+      this.wing.group.visible = away;
+      for (const [name, g] of Object.entries(this.wing.places)) g.visible = name === place;
+    }
     for (const o of inn.group.children) if (!this.rooms.some((r) => r?.group === o)) o.visible = !inRoom;
+    inn.show(stop > 1.4 && !inRoom);
     this.rooms.forEach((r, h) => { if (r) r.group.visible = (h === this.shown && w > 0.01) || (w < 0.4 && this.ajar[h] > 0.01); });
     inn.gate[0].rotation.y = open * 1.62;
     inn.gate[1].rotation.y = -open * 1.62;
     inn.doors.forEach((pair, h) => {
-      this.ajar[h] += ((h === this.hinted && p > 0.9 && w === 0 ? 0.2 : 0) - this.ajar[h]) * (still ? 1 : k);
+      this.ajar[h] += ((h === this.hinted && p > 0.9 && stop < 1.2 && w === 0 ? 0.2 : 0) - this.ajar[h]) * (still ? 1 : k);
       const q = Math.max(this.ajar[h], h === this.shown ? between(w, 0.03, 0.42) : 0);
       pair[0].rotation.y = q * 1.7;
       pair[1].rotation.y = -q * 1.7;
     });
     // Furniture is fetched one room at a time once the visitor is on the bridge.
-    if (p > 0.45) for (let h = 0; h < 4; h++) if (Math.floor(this.time) % 4 === h) this.room(h);
+    // On a phone, only the furniture of a room that is asked for.
+    if (p > 0.45 && !small) for (let h = 0; h < 4; h++) if (Math.floor(this.time) % 4 === h) this.room(h);
 
     this.moonlight.intensity = T.MathUtils.lerp(5, 0, between(p, 0.68, 0.765));
     this.fill.intensity = T.MathUtils.lerp(2.4, 1.6, between(p, 0.68, 0.78));
-    this.light(p, w, dt);
+    this.light(p, w, dt, away ? (place as "tower") : null);
+    if (away) this.lamps[0].light.position.copy(camera.position).y += 0.9;
     inn.live(this.time);
+    inn.candles(pair.state, this.time);
+    if (this.flyers) {
+      const { broom, atom, rings } = this.flyers;
+      const round = (a: number, out: number, up: number) => new T.Vector3(Math.cos(a) * 8.5 * out, 7.6 + Math.sin(a * 2) * 0.7 + up, -31 + Math.sin(a) * 7 * out);
+      const a = this.time * 0.42;
+      broom.position.copy(round(a, 1, 0));
+      const ahead = round(a + 0.05, 1, 0).sub(broom.position);
+      broom.rotation.set(0.3, Math.atan2(-ahead.z, ahead.x), Math.atan2(ahead.y, Math.hypot(ahead.x, ahead.z)), "YXZ");
+      atom.position.copy(round(a + 0.55 + Math.sin(this.time * 0.9) * 0.12, 1 + Math.sin(this.time * 1.7) * 0.08, Math.sin(this.time * 2.3) * 0.35));
+      rings.forEach((ring, n) => (ring.rotation.z = this.time * (2.4 + n * 0.7)));
+    }
     out.moving.live(this.time);
     if (room) room.live(this.time);
     for (const [name, mat] of Object.entries(this.materials)) if (name.startsWith("wire")) (mat as T.ShaderMaterial).uniforms.time.value = this.time;
@@ -404,21 +602,21 @@ export class CastleWorld {
       this.odd = !this.odd;
       if (this.odd || still) this.lake.reflect(this.renderer, this.scene, camera);
     }
-    this.film.render(this.scene, camera, { exposure: light, reach, dark: this.blink * this.blink, bloom: 0.42 });
-    this.o.onFrame({ way: p, doors: p > 0.9 && w < 0.02 ? this.doorsOnScreen() : [null, null, null, null], inRoom: w > 0.9 ? this.shown : null });
+    this.film.render(this.scene, camera, { exposure: light, reach, dark: Math.max(this.blink * this.blink, tour?.dark ?? 0), bloom: 0.42 });
+    this.o.onFrame({ way: p, doors: p > 0.9 && stop < 1.3 && w < 0.02 ? this.doorsOnScreen() : [null, null, null, null], inRoom: w > 0.9 ? this.shown : null, sheets: this.overlay(stop, place) });
   }
 
   /** Point the fixed set of lamps at whatever part of the castle the visitor is in. */
-  private light(p: number, w: number, dt: number) {
+  private light(p: number, w: number, dt: number, wing: "tower" | "gallery" | "library" | null) {
     const inRoom = this.shown !== null && w > 0.27;
-    const zone = inRoom ? `room${this.shown}` : p > 0.57 ? "in" : "out";
+    const zone = wing ?? (inRoom ? `room${this.shown}` : p > 0.57 ? "in" : "out");
     if (zone !== this.lit) {
-      const list = inRoom ? this.rooms[this.shown!]!.lamps : zone === "in" ? [OUTSIDE[0], ...INSIDE] : OUTSIDE;
-      const now = this.lit === "" || this.o.still;
+      const list = wing ? this.beyond().lamps[wing] : inRoom ? this.rooms[this.shown!]!.lamps : zone === "in" ? (this.o.small ? INSIDE : [OUTSIDE[0], ...INSIDE]) : OUTSIDE;
+      const now = this.lit === "" || this.o.still || wing !== null || ["tower", "gallery", "library"].includes(this.lit);
       this.lit = zone;
       this.lamps.forEach((l, i) => {
         l.to = list[i] ?? null;
-        l.frame = zone === "in" && i === 0 ? "out" : zone;
+        l.frame = zone === "in" && i === 0 && !this.o.small ? "out" : zone;
         l.swap = now ? 1 : 0;
         if (now) this.aim(l);
       });
@@ -439,6 +637,7 @@ export class CastleWorld {
     if (!l.to) return;
     l.light.position.set(...l.to.at);
     if (l.frame === "in") this.inn.group.localToWorld(l.light.position);
+    else if (l.frame === "tower" || l.frame === "gallery" || l.frame === "library") this.beyond().places[l.frame].localToWorld(l.light.position);
     else if (l.frame !== "out") this.rooms[Number(l.frame.slice(4))]!.group.localToWorld(l.light.position);
     l.light.color.set(l.to.colour);
     l.light.distance = l.to.reach;
