@@ -53,6 +53,105 @@
 .ready .castle-view > canvas {
   opacity: 1;
 }
+/* Shown while the castle is being built. The page cannot be scrolled past a picture that is not there yet. */
+html.at-gate {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.waiting .castle-pin {
+  visibility: hidden;
+}
+.castle-gate {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100svh;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.9rem;
+  background: radial-gradient(circle at 50% 50%, rgb(6 8 18 / 0.86), rgb(6 8 18 / 0.55) 24rem, rgb(6 8 18 / 0.4));
+  text-align: center;
+}
+/* If the script that opens the gates never arrives, they open by themselves. */
+.castle-gate {
+  animation: gate-gone 0s 40s forwards;
+}
+.waiting .castle-pin {
+  animation: pin-back 0s 40s forwards;
+}
+@keyframes gate-gone {
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes pin-back {
+  to {
+    visibility: visible;
+  }
+}
+.castle-gate svg {
+  width: 5rem;
+  fill: none;
+  stroke: #ffd27a;
+  stroke-width: 1.3;
+}
+.castle-gate circle {
+  fill: #ffe9bd;
+  stroke: none;
+}
+/* An electron on each orbit, brightest where it is most likely to be found. */
+.castle-gate g circle {
+  offset-path: path("M-44 0A44 16 0 1 1 44 0A44 16 0 1 1-44 0");
+  animation: orbit 1.9s linear infinite;
+}
+.castle-gate g:nth-child(2) circle {
+  animation-duration: 2.3s;
+}
+.castle-gate g:nth-child(3) circle {
+  animation-duration: 2.9s;
+}
+@keyframes orbit {
+  to {
+    offset-distance: 100%;
+  }
+}
+.castle-gate p {
+  margin: 0;
+  color: #fff;
+}
+.castle-gate [role="progressbar"] {
+  width: 12rem;
+  height: 3px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.22);
+}
+.castle-gate i {
+  display: block;
+  height: 100%;
+  background: #ffd27a;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--built));
+  transition: transform 1.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.castle-gate button {
+  padding: 0.6rem 0.8rem;
+  border: 0;
+  background: none;
+  color: #dfe5f5;
+  font: inherit;
+  font-size: var(--step--1);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .castle-gate g circle {
+    animation: none;
+  }
+}
+
 /* The picture takes the place of the still one, so the two never show through each other. */
 .ready .castle-still {
   visibility: hidden;
@@ -88,7 +187,7 @@ html.in-room {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(rgb(4 7 16 / 0.72), rgb(4 7 16 / 0.35) 32%, transparent 48%, transparent 74%, rgb(4 7 16 / 0.7));
+  background: linear-gradient(rgb(4 7 16 / 0.78), rgb(4 7 16 / 0.6) 30%, transparent 56%, transparent 66%, rgb(4 7 16 / 0.8) 92%);
   transition: opacity 0.5s;
 }
 .film:not([data-place="lake"]) .castle-shade {
@@ -196,7 +295,7 @@ html.in-room {
   position: absolute;
   inset: -3rem -4rem -5rem calc(-1 * var(--gutter));
   z-index: -1;
-  background: radial-gradient(ellipse at 30% 65%, rgb(4 7 15 / 0.82), transparent 70%);
+  background: radial-gradient(ellipse at 34% 58%, rgb(4 7 15 / 0.86) 30%, transparent 70%);
 }
 .castle-words.on {
   opacity: 1;
@@ -685,6 +784,10 @@ html.in-room {
     bottom: max(1.4rem, env(safe-area-inset-bottom));
     width: min(20rem, 100% - 2 * var(--gutter));
   }
+  .castle-words::before {
+    inset: -4.5rem -100vw -5rem calc(-1 * var(--gutter));
+    background: linear-gradient(transparent, rgb(4 7 15 / 0.8) 4.5rem);
+  }
 }
 
 /* A phone on its side: little height, so only the essentials are laid over the picture. */
@@ -732,12 +835,12 @@ html.in-room {
 
 /* Words that hang on the castle's walls. The castle turns each sheet to match the parchment behind it. */
 .film .place {
-  height: calc(var(--n) * 60svh);
+  height: calc(var(--n) * 110svh);
 }
 .film .place + .station,
 .film .station + .place,
 .film .place[data-place="tower"] {
-  margin-top: 50svh;
+  margin-top: 80svh;
 }
 .place :is(ol, ul) {
   list-style: none;
@@ -785,6 +888,36 @@ html.in-room {
   font-size: 27px;
   font-family: var(--font-title), Georgia, serif;
 }
+/* Each place has its own kind of notice: scrolls in the tower, dark oak in Gothic stone on the pier, banners in the library. */
+.film [data-place="tower"] .hung {
+  text-align: center;
+  font-size: 15.5px;
+}
+.film [data-place="tower"] .hung h3 {
+  font-family: var(--font-title), Georgia, serif;
+  font-size: 22px;
+  line-height: 1.15;
+}
+.film [data-place="pier"] .hung:not(.gold) {
+  --text: #fff0d0;
+  --accent: #ffc95e;
+}
+.film [data-place="library"] .hung {
+  --text: #f4f1e6;
+  --accent: #ffd27a;
+  padding: 28px 30px;
+  text-align: center;
+}
+.film [data-place="library"] .hung h3 {
+  color: var(--accent);
+  font-size: 18px;
+}
+.film [data-place="library"] .people li {
+  justify-content: center;
+}
+.film [data-place="library"] .people li + li {
+  border-color: rgb(255 210 122 / 0.3);
+}
 .hung .btn {
   min-height: 44px;
   padding: 0.4rem 1.1rem;
@@ -803,8 +936,30 @@ html.in-room {
   gap: 12px;
   padding-block: 6px;
 }
-.people li + li {
+.people ul:not(.leads) li + li {
   border-top: 1px solid rgb(60 35 10 / 0.3);
+}
+/* Two people of equal standing, side by side. */
+.people .leads {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 12px;
+}
+.film .people .leads {
+  margin-inline: -14px;
+}
+.people .leads b {
+  font-size: 16px;
+  white-space: nowrap;
+}
+.film [data-place="library"] .people .leads li + li {
+  border: 0;
+}
+.people .leads + ul {
+  border-top: 1px solid rgb(255 210 122 / 0.3);
+}
+.still .people .leads + ul {
+  border-color: rgb(60 35 10 / 0.3);
 }
 .people li b {
   display: block;

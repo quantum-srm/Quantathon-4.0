@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
 
-/** The conversations on offer, one frame each along the picture gallery. */
+/** The conversations on offer, one board each along the pier. */
 export function Talks({ heading, note, items }: { heading: string; note: string; items: { format: string; topic: string }[] }) {
   return (
-    <section id="talks" className="place" data-place="gallery" style={{ "--n": items.length } as CSSProperties} aria-labelledby="talks-h">
+    <section id="talks" className="place" data-place="pier" style={{ "--n": items.length } as CSSProperties} aria-labelledby="talks-h">
       <ul role="list">
         {items.map((t, i) => (
           <li key={t.format} className="hung">

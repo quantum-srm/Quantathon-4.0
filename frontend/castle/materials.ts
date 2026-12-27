@@ -1,13 +1,8 @@
 import * as T from "three";
+import { airy } from "./day";
+import { NOISE } from "./noise";
 import { quantumMaterials } from "./quantum";
 
-const NOISE = /* glsl */ `
-float h31(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
-  return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float fbm(vec3 p){ return n3(p)*.5 + n3(p*2.03)*.25 + n3(p*4.1)*.15 + n3(p*8.3)*.1; }
-`;
 
 /** Set for phones: the same stone without the costlier staining. */
 let plain = false;
@@ -62,21 +57,44 @@ function rock(map: T.Texture): T.MeshStandardMaterial {
         `#include <common>
         varying vec3 vAt; varying vec3 vUp; uniform sampler2D rockMap;${NOISE}
         vec3 broad(vec3 p, vec3 b){ return texture2D(rockMap, p.zy, 2.5).rgb*b.x + texture2D(rockMap, p.xz, 2.5).rgb*b.y + texture2D(rockMap, p.xy, 2.5).rgb*b.z; }
+        // Broken buttresses: ridges that run mostly upright, crossed by the level breaks of the beds.
+        float crag(vec3 p){ vec3 q = p + (n3(p * .21) - .5) * 4.; float s = 0., a = .5;
+          for (int i = 0; i < 4; i++) { float n = 1. - abs(n3(q * vec3(.30,.10,.30)) * 2. - 1.); s += a * n * n; q = q.zyx * 2.1 + 3.7; a *= .52; }
+          float b = p.y * .42 + p.x * .05 + n3(p * vec3(.12,.05,.12)) * 3.; b -= floor(b);
+          return s + .22 * smoothstep(0., .8, b) * (1. - smoothstep(.9, 1., b)); }
         vec3 three(vec3 p, vec3 b){ return texture2D(rockMap, p.zy).rgb*b.x + texture2D(rockMap, p.xz).rgb*b.y + texture2D(rockMap, p.xy).rgb*b.z; }`,
       )
       .replace(
         "#include <map_fragment>",
         `vec3 side = pow(abs(normalize(vUp)), vec3(4.)); side /= side.x + side.y + side.z;
         vec3 stone3 = three(vAt * .085, side) * .6 + three(vAt * .31, side) * .5;
-        float grass = smoothstep(.72, .93, vUp.y + (fbm(vAt * .22) - .5) * .5);
-        vec3 turf = vec3(.05,.065,.03) * (.6 + fbm(vAt * 1.7) * 1.1);
-        diffuseColor.rgb *= mix(stone3, turf * 1.6, grass * .85);`,
+        float craggy = crag(vAt);
+        float lumps = fbm(vAt * .22), fuzz = fbm(vAt * 2.3);
+        // Beds of paler and darker stone, tilted, and pale rings of lichen.
+        float bed = n3(vec3(vAt.x * .02, (vAt.y + vAt.x * .12 + lumps * 5.) * .55, vAt.z * .02));
+        // The map is a warm brown; this cliff is grey, with a little rust where water runs.
+        float grey = dot(stone3, vec3(.35,.45,.2));
+        stone3 = mix(vec3(grey) * vec3(1.,1.02,1.06), stone3 * vec3(1.1,.95,.8), .25 + .5 * smoothstep(.55, .8, n3(vAt * vec3(.35,.05,.35))));
+        stone3 *= (.62 + bed * .85) * (.38 + 1.0 * craggy);
+        stone3 = mix(stone3, vec3(.34,.35,.27), smoothstep(.66, .8, n3(vAt * .9)) * smoothstep(.5, .7, lumps) * .5);
+        // Moss on every ledge that holds water, thickest in the damp near the lake.
+        float damp = 1. - smoothstep(-44., -14., vAt.y);
+        float moss = smoothstep(.34, .62, vUp.y + (lumps - .5) * 1.1 + damp * .22) * smoothstep(.2, .55, fuzz + damp * .2);
+        vec3 green = mix(vec3(.045,.07,.018), vec3(.15,.19,.045), fuzz * fuzz * 1.5);
+        stone3 = mix(stone3, green * 1.7, moss * .85);
+        stone3 *= 1. - .55 * (1. - smoothstep(.2, 2.6, vAt.y + 44. - lumps * 1.5));
+        float grass = smoothstep(.72, .93, vUp.y + (lumps - .5) * .5);
+        vec3 turf = vec3(.075,.095,.035) * (.6 + fbm(vAt * 1.7) * 1.1);
+        diffuseColor.rgb *= mix(stone3, turf * 1.6, grass * .85);
+        // The first snow lies on the hill behind, wherever it is flat enough to stay.
+        float snow = smoothstep(9., 22., vAt.y + (lumps - .5) * 18.) * smoothstep(.5, .78, vUp.y + (fuzz - .5) * .3);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72,.77,.84), snow);`,
       )
       .replace(
         "#include <normal_fragment_maps>",
         `// Read from blurred copies, and flatter with distance: finer relief than a pixel turns to noise.
         float near = 1. - smoothstep(20., 110., length(vViewPosition));
-        float lift = dot(broad(vAt * .04, side), vec3(1.)) * 1.6 + dot(broad(vAt * .13, side), vec3(1.)) * .45 * near;
+        float lift = dot(broad(vAt * .04, side), vec3(1.)) * 1.6 + dot(broad(vAt * .13, side), vec3(1.)) * .45 * near + craggy * 1.5 * (1. - grass * .8);
         vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
         vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1);
         vec3 slope = sign(det) * (dFdx(lift) * r1 + dFdy(lift) * r2);
@@ -266,6 +284,8 @@ export async function makeMaterials(sharp: number, small = false): Promise<{ mat
     leather: std({ color: "#ffffff", vertexColors: true, roughness: 0.62, side: T.DoubleSide }),
     // Sheets make their own light, so words laid over them can always be read.
     parchment: new T.MeshBasicMaterial({ map: parchment, color: new T.Color(1.35, 1.15, 0.86) }),
+    board: std({ ...wood, color: "#2b2926", roughness: 0.75 }),
+    banner: std({ ...velvet, color: "#1b2c5c", emissive: "#16254f", emissiveIntensity: 0.25, roughness: 0.9 }),
     ticket: new T.MeshBasicMaterial({ map: parchment, color: new T.Color(1.5, 1.0, 0.3) }),
     dark: new T.MeshBasicMaterial({ color: "#030304" }),
     fire: fire(),
@@ -273,6 +293,6 @@ export async function makeMaterials(sharp: number, small = false): Promise<{ mat
     ...Object.fromEntries(HOUSE_CLOTH.map((color, i) => [`cloth${i}`, std({ ...velvet, color, emissive: color, emissiveIntensity: 0.1, roughness: 0.85, side: T.DoubleSide })])),
     ...Object.fromEntries(HOUSE_CLOTH.map((color, i) => [`paper${i}`, std({ ...damask, color, roughness: 0.75 })])),
   };
+  for (const m of Object.values(materials)) if (m instanceof T.MeshStandardMaterial || m === materials.glass) airy(m);
   return { materials, textures };
 }
-export { NOISE };

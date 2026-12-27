@@ -1,28 +1,32 @@
 import * as T from "three";
+import { DAY, WATER, day } from "./day";
+import { NOISE } from "./noise";
 
 /**
- * What happens between the scene and the screen: contact shadows worked out from depth, a soft glow
- * around lights, then the tone curve, a vignette and a little grain.
+ * What happens between the scene and the screen: contact shadows worked out from depth, sunlight and
+ * mist followed through the air, a soft glow around lights, then the tone curve, a vignette and a little grain.
  */
 const VERTEX = "varying vec2 at; void main(){ at = uv; gl_Position = vec4(position.xy, 0., 1.); }";
 
 export class Film {
   private scene: T.WebGLRenderTarget;
   private shade: T.WebGLRenderTarget;
+  private mist: T.WebGLRenderTarget;
   private glow: T.WebGLRenderTarget[];
   private quad = new T.Mesh(new T.PlaneGeometry(2, 2));
   private stage = new T.Scene();
   private flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  private pass: Record<"shade" | "down" | "up" | "final", T.ShaderMaterial>;
+  private pass: Record<"shade" | "mist" | "down" | "up" | "final", T.ShaderMaterial>;
 
   constructor(private renderer: T.WebGLRenderer, private contact: boolean, samples: number) {
     this.scene = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples });
     if (contact) this.scene.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType);
     this.shade = new T.WebGLRenderTarget(4, 4, { depthBuffer: false });
+    this.mist = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false });
     this.glow = Array.from({ length: contact ? 6 : 5 }, () => new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false }));
     const make = (uniforms: Record<string, unknown>, fragmentShader: string, blend = false) =>
       new T.ShaderMaterial({
-        uniforms: Object.fromEntries(Object.entries(uniforms).map(([k, value]) => [k, { value }])),
+        uniforms: { ...day, ...Object.fromEntries(Object.entries(uniforms).map(([k, value]) => [k, { value }])) },
         vertexShader: VERTEX,
         fragmentShader: `varying vec2 at; ${fragmentShader}`,
         depthTest: false,
@@ -56,6 +60,33 @@ export class Film {
           gl_FragColor = vec4(vec3(pow(clamp(1. - hid / 14. * 2.6, 0., 1.), 1.35)), 1.);
         }`,
       ),
+      // Walk along each line of sight, and at every step ask how thick the mist is and whether the sun gets there.
+      mist: make(
+        { depth: this.scene.depthTexture, blocked: null, toWorld: new T.Matrix4(), toLight: new T.Matrix4(), eye: new T.Vector3(), seed: 0 },
+        `uniform highp sampler2D depth; uniform highp sampler2DShadow blocked; uniform mat4 toWorld, toLight; uniform vec3 eye; uniform float seed; ${NOISE}${DAY}
+        void main(){
+          vec4 w = toWorld * vec4(vec3(at, textureLod(depth, at, 0.).x) * 2. - 1., 1.);
+          vec3 ray = w.xyz / w.w - eye; float far = length(ray); vec3 v = ray / far; far = min(far, 520.);
+          float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy + seed * 61., vec2(.06711056, .00583715))));
+          float toward = max(dot(v, airSun), 0.), along = max(dot(v, airFrom), 0.);
+          vec3 sun = airKey * (.07 + .5 * pow(along, 3.)), sky = airFill * .22 + airGlow * (.05 + .32 * pow(toward, 6.)) + airHaze * .35;
+          vec3 got = vec3(0.); float clear = 1., was = 0.;
+          for (int i = 0; i < 22; i++) {
+            float q = (float(i) + turn) / 22., t = far * q * sqrt(q), step = t - was; was = t;
+            vec3 p = eye + v * t; float up = max(0., p.y - (${WATER}.));
+            float wisp = 0.;
+            if (up < 34.) wisp = exp(-up / 8.) * smoothstep(.36, .74, n3(p * vec3(.022,.07,.022) + vec3(time * .05, 0., time * .02)) * .62 + n3(p * vec3(.075,.16,.075) - vec3(0., time * .05, time * .07)) * .38);
+            float thick = airThick.x * .00034 * exp(-up / 90.) + airThick.y * .026 * wisp;
+            if (thick < .00002) continue;
+            vec3 s = (toLight * vec4(p, 1.)).xyz;
+            float lit = s.x > 0. && s.x < 1. && s.y > 0. && s.y < 1. && s.z < 1. ? texture(blocked, vec3(s.xy, s.z - .002)) : 1.;
+            float kept = exp(-thick * step);
+            got += clear * (1. - kept) * (sun * lit + sky);
+            clear *= kept;
+          }
+          gl_FragColor = vec4(got, clear);
+        }`,
+      ),
       down: make(
         { map: null, px: new T.Vector2(), first: 0 },
         `uniform sampler2D map; uniform vec2 px; uniform float first;
@@ -71,8 +102,8 @@ export class Film {
         true,
       ),
       final: make(
-        { map: this.scene.texture, shade: this.shade.texture, glow: this.glow[0].texture, contact: contact ? 1 : 0, exposure: 1, px: new T.Vector2(), seed: 0, dark: 0, bloom: 0.5 },
-        `uniform sampler2D map, shade, glow; uniform float contact, exposure, seed, dark, bloom; uniform vec2 px;
+        { map: this.scene.texture, shade: this.shade.texture, glow: this.glow[0].texture, mist: this.mist.texture, misty: 0, contact: contact ? 1 : 0, exposure: 1, px: new T.Vector2(), seed: 0, dark: 0, bloom: 0.5 },
+        `uniform sampler2D map, shade, glow, mist; uniform float misty, contact, exposure, seed, dark, bloom; uniform vec2 px;
         vec3 curve(vec3 v){
           v = mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777) * v;
           vec3 a = v * (v + .0245786) - .000090537, b = v * (.983729 * v + .4329510) + .238081; v = a / b;
@@ -85,6 +116,10 @@ export class Film {
             s /= 16.;
             // Lamps and glass make their own light, so they take no shadow.
             c *= mix(s, 1., smoothstep(.7, 2., max(c.r, c.g)));
+          }
+          if (misty > .5) {
+            vec4 m = vec4(0.); for (int x = -2; x < 2; x++) for (int y = -2; y < 2; y++) m += texture2D(mist, at + (vec2(x, y) + .5) * px);
+            m /= 16.; c = c * m.a + m.rgb;
           }
           c += texture2D(glow, at).rgb * bloom;
           c = curve(c * exposure);
@@ -102,6 +137,7 @@ export class Film {
   resize(w: number, h: number) {
     this.scene.setSize(w, h);
     this.shade.setSize(Math.ceil(w / 2), Math.ceil(h / 2));
+    this.mist.setSize(this.shade.width, this.shade.height);
     let [x, y] = [w, h];
     for (const g of this.glow) {
       x = Math.max(2, Math.ceil(x / 2));
@@ -124,7 +160,7 @@ export class Film {
     return done;
   }
 
-  render(scene: T.Scene, camera: T.PerspectiveCamera, look: { exposure: number; reach: number; dark: number; bloom: number }) {
+  render(scene: T.Scene, camera: T.PerspectiveCamera, look: { exposure: number; reach: number; dark: number; bloom: number; sun: T.DirectionalLight }) {
     const { renderer, pass } = this;
     renderer.setRenderTarget(this.scene);
     renderer.clear();
@@ -139,6 +175,18 @@ export class Film {
       u.reach.value = look.reach;
       this.run("shade", this.shade);
     }
+    const blocked = look.sun.shadow.map?.depthTexture;
+    const misty = this.contact && day.airThick.value.y > 0 && !!blocked;
+    if (misty) {
+      const u = pass.mist.uniforms;
+      u.blocked.value = blocked;
+      u.toWorld.value.copy(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
+      u.toLight.value.copy(look.sun.shadow.matrix);
+      u.eye.value.setFromMatrixPosition(camera.matrixWorld);
+      u.seed.value = pass.final.uniforms.seed.value;
+      this.run("mist", this.mist);
+    }
+    pass.final.uniforms.misty.value = misty ? 1 : 0;
     let from = this.scene;
     this.glow.forEach((g, i) => {
       pass.down.uniforms.map.value = from.texture;
@@ -164,7 +212,7 @@ export class Film {
   }
 
   dispose() {
-    for (const t of [this.scene, this.shade, ...this.glow]) t.dispose();
+    for (const t of [this.scene, this.shade, this.mist, ...this.glow]) t.dispose();
     this.scene.depthTexture?.dispose();
     for (const p of Object.values(this.pass)) p.dispose();
     this.quad.geometry.dispose();

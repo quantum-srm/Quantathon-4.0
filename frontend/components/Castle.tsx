@@ -52,7 +52,7 @@ const PICTURES = [
   [0.78, 1],
 ];
 /** How far to scroll from one sheet to the next, in window heights. */
-const GAP = 0.6;
+const GAP = 1.1;
 /** A gate for each day: put every state in play, tie two qubits together, measure. */
 const GATES = [
   <path key="h" d="M2 24h10M36 24h10M12 12h24v24H12zM19 17v14M29 17v14M19 24h10" />,
@@ -69,6 +69,10 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
   const world = useRef<CastleWorld | null>(null);
   const [mode, setMode] = useState<"film" | "still">("film");
   const [ready, setReady] = useState(false);
+  /** The gate stays shut, and the page still, until there is a castle to walk into. */
+  const [waiting, setWaiting] = useState(true);
+  const [built, setBuilt] = useState(0.04);
+  const giveUp = useRef(() => {});
   /** Where the visitor is on the way in: outside, walking, or before the doors. */
   const [place, setPlace] = useState<"lake" | "way" | "hall">("lake");
   const [words, setWords] = useState(-1);
@@ -90,6 +94,13 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
     if (!el || !picture || !page) return;
     let gone = false;
     let clean = () => {};
+    const gates = document.documentElement.classList;
+    gates.add("at-gate");
+    const letIn = () => {
+      window.clearTimeout(late);
+      gates.remove("at-gate");
+      setWaiting(false);
+    };
     const small = window.matchMedia("(max-width: 53rem), (pointer: coarse)").matches;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
@@ -107,7 +118,7 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
       for (const [n, { section, sheet, k }] of stops.entries()) {
         const box = section.getBoundingClientRect();
         const from = sheet ? box.top + (k - 0.2) * GAP * tall : box.top - tall * 0.3;
-        const to = sheet ? box.top + (k + 0.3) * GAP * tall : box.bottom - tall * 0.7;
+        const to = sheet ? box.top + (k + 0.25) * GAP * tall : box.bottom - tall * 0.7;
         if (from > 0) {
           const t = Math.min(1, Math.max(0, -was.y / (from - was.y)));
           return was.at + (n + 2 - was.at) * t * t * (3 - 2 * t);
@@ -155,7 +166,7 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
       const [T, { CastleWorld }] = await Promise.all([import("three"), import("@/frontend/castle/world")]);
       if (gone) return;
       const renderer = new T.WebGLRenderer({ canvas: picture, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true });
-      const w = new CastleWorld(renderer, { small, still, onFrame });
+      const w = new CastleWorld(renderer, { small, still, onFrame, onBuild: (done) => !gone && setBuilt(done) });
       clean = () => w.dispose();
       // The sheets are cut to fit their words, so the words are set in their final type first.
       await document.fonts.ready;
@@ -163,10 +174,12 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
         stops.map(({ place, sheet }): Sheet => ({ place, w: sheet?.offsetWidth ?? 1, h: sheet?.offsetHeight ?? 1, end: sheet?.hasAttribute("data-end"), gold: sheet?.classList.contains("gold") })),
       );
       await w.build();
-      if (gone) return;
-      world.current = w;
+      if (gone || !film.current) return;
       const fit = () => w.resize(picture.clientWidth, picture.clientHeight);
       fit();
+      await w.first();
+      if (gone || !film.current) return;
+      world.current = w;
       const size = new ResizeObserver(fit);
       size.observe(picture);
       const seen = new IntersectionObserver(([e]) => (e.isIntersecting ? w.start() : w.stop()));
@@ -185,7 +198,9 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
       };
       onScroll();
       if (roomNow.current !== null) w.enter(roomNow.current);
+      setBuilt(1);
       setReady(true);
+      letIn();
     };
 
     let was: Frame["inRoom"] = null;
@@ -213,7 +228,11 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
     };
 
     const toPictures = () => {
+      if (!film.current) return;
       film.current = false;
+      letIn();
+      clean();
+      clean = () => {};
       for (const { sheet } of stops) sheet?.removeAttribute("style");
       shut();
       setMode("still");
@@ -221,10 +240,14 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
       onScroll();
     };
 
+    giveUp.current = toPictures;
+    // Nobody is kept waiting for ever: after this long the picture version opens instead.
+    const late = window.setTimeout(toPictures, 30_000);
+
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     start().catch((error) => {
-      if (gone) return;
+      if (gone || !film.current) return;
       console.warn("The castle is shown as pictures", error);
       toPictures();
     });
@@ -241,7 +264,8 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("popstate", onBack);
       page.removeEventListener("focusin", onFocus);
-      document.documentElement.classList.remove("in-room");
+      gates.remove("in-room", "at-gate");
+      window.clearTimeout(late);
       clean();
     };
   }, []);
@@ -311,7 +335,7 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
 
   const moving = mode === "film";
   return (
-    <div ref={root} className={`castle ${mode}${ready ? " ready" : ""}`} data-place={place} data-room={room ?? undefined}>
+    <div ref={root} className={`castle ${mode}${ready ? " ready" : ""}${waiting ? " waiting" : ""}`} data-place={place} data-room={room ?? undefined}>
       <div className="castle-view" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="castle-still" src="/castle/still-lake.webp" alt="" fetchPriority="high" />
@@ -319,6 +343,26 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
         <img className="castle-still hall" src="/castle/still-hall.webp" alt="" loading="lazy" />
         <canvas ref={canvas} />
       </div>
+      {waiting && (
+        <div className="castle-gate">
+          <svg viewBox="-50 -50 100 100" aria-hidden="true">
+            {[0, 60, 120].map((turn) => (
+              <g key={turn} transform={`rotate(${turn})`}>
+                <ellipse rx="44" ry="16" />
+                <circle r="3.4" />
+              </g>
+            ))}
+            <circle r="5" />
+          </svg>
+          <p id="gate">Opening the castle gates</p>
+          <div role="progressbar" aria-labelledby="gate" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(built * 100)}>
+            <i style={{ "--built": built } as CSSProperties} />
+          </div>
+          <button type="button" onClick={() => giveUp.current()}>
+            Skip to the picture version
+          </button>
+        </div>
+      )}
     <section
       ref={stage}
       className="castle-stage"
@@ -328,7 +372,7 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
       }}
     >
       <noscript>
-        <style>{`.castle.film .castle-stage{height:auto}.castle-stage .castle-pin{position:static;height:auto;overflow:visible}.castle-stage .castle-room[hidden]{display:grid}.castle-stage .castle-doors{display:none}.castle-stage .castle-words{position:static;opacity:1;transform:none;margin:1rem auto}.castle-stage .castle-rooms{position:static}.castle .place{height:auto}.castle .hung{position:static;opacity:1;margin:1rem auto;background:#d9c39a}`}</style>
+        <style>{`.castle-gate{display:none}.waiting .castle-pin{visibility:visible}.castle.film .castle-stage{height:auto}.castle-stage .castle-pin{position:static;height:auto;overflow:visible}.castle-stage .castle-room[hidden]{display:grid}.castle-stage .castle-doors{display:none}.castle-stage .castle-words{position:static;opacity:1;transform:none;margin:1rem auto}.castle-stage .castle-rooms{position:static}.castle .place{height:auto}.castle .hung{position:static;opacity:1;margin:1rem auto;background:#d9c39a}`}</style>
       </noscript>
       <div
         className="castle-pin"

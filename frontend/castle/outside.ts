@@ -1,6 +1,9 @@
 import * as T from "three";
 import { Mason, archRise, lancet, rest, seeded, type Pt } from "./kit";
-import { NOISE, type Materials } from "./materials";
+import { AIR, DAY, WATER, day } from "./day";
+import type { Materials } from "./materials";
+import { bake, forest, garden, mountains, type Land } from "./nature";
+import { NOISE } from "./noise";
 import { circuit, constellation, onFloor, orbits, type Moving } from "./quantum";
 
 /**
@@ -9,7 +12,6 @@ import { circuit, constellation, onFloor, orbits, type Moving } from "./quantum"
  * turrets, the tall tower behind, the spired central tower, the long nave and the twin west towers.
  */
 
-export const WATER = -44;
 /** Where the viaduct meets the gate. The way in runs from here towards -x. */
 export const GATE = new T.Vector3(-17, 0, 10);
 /** The deck's height at the crown and its right-hand end. */
@@ -258,6 +260,8 @@ function viaduct(m: Mason) {
         const x = -half + step * i;
         m.box("trim", 0.8, 1.75, 0.8, x, -0.2, wide / 2 - 0.03);
         m.faceted("trim", [[0.66, 0], [0.62, 0.15], [0.04, 0.75]], 4, x, 1.55, wide / 2 - 0.03, Math.PI / 4);
+        // Between the piers, a stone trough of flowers on the coping.
+        if (i < n) m.box("rubble", step - 1.3, 0.3, 0.56, x + step / 2, 1.1, wide / 2 - 0.03);
       }
     });
   for (let i = 0; i <= n; i++) m.box("stone", 1.35, 33, wide - 0.6, from + step * i, -34, z);
@@ -271,7 +275,7 @@ function viaduct(m: Mason) {
 }
 
 /** An iron lantern on a stone post. */
-function lamp(m: Mason, x: number, y: number, z: number) {
+export function lamp(m: Mason, x: number, y: number, z: number) {
   m.lathe("iron", [[0.12, 0], [0.05, 0.1], [0.05, 0.75], [0.2, 0.8], [0.26, 0.85]], 8, x, y, z);
   m.faceted("iron", [[0.36, 0], [0.4, 0.05], [0.05, 0.4], [0.02, 0.6]], 6, x, y + 1.42, z);
   for (let i = 0; i < 6; i++) m.at(x, y + 0.85, z, (i / 6) * Math.PI * 2, () => {
@@ -518,8 +522,9 @@ export function ground(x: number, z: number): number {
   return y;
 }
 
-async function terrain(materials: Materials): Promise<T.Mesh> {
-  const [w, d, nx, nz] = [420, 260, 300, 186];
+async function terrain(materials: Materials, small: boolean): Promise<{ mesh: T.Mesh; land: Land }> {
+  const [w, d] = [420, 260];
+  const [nx, nz] = small ? [240, 148] : [340, 210];
   const g = new T.PlaneGeometry(w, d, nx, nz).rotateX(-Math.PI / 2);
   g.translate(50, 0, -20);
   const p = g.attributes.position;
@@ -528,67 +533,15 @@ async function terrain(materials: Materials): Promise<T.Mesh> {
     p.setY(i, ground(p.getX(i), p.getZ(i)));
   }
   g.computeVertexNormals();
-  return new T.Mesh(g, materials.rock);
-}
-
-/** Hills on the far shore, each range paler than the one before it. */
-function ranges(): T.Group {
-  const group = new T.Group();
-  [[430, 70, "#0d1a30"], [620, 118, "#152744"], [860, 178, "#20385c"]].forEach(([r, h, c], k) => {
-    const [radius, high] = [r as number, h as number];
-    const pos: number[] = [];
-    const idx: number[] = [];
-    const n = 220;
-    for (let i = 0; i <= n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      const y = WATER + 8 + ridged(Math.cos(a) * 3.1 + k * 9, Math.sin(a) * 3.1 + 5) ** 1.7 * high * 1.5;
-      pos.push(Math.cos(a) * radius, WATER - 4, Math.sin(a) * radius, Math.cos(a) * radius, y, Math.sin(a) * radius);
-      if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
-    }
-    const g = new T.BufferGeometry();
-    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx);
-    group.add(new T.Mesh(g, new T.MeshBasicMaterial({ color: c as string, side: T.DoubleSide, fog: false })));
-  });
-  return group;
-}
-
-function pines(): T.InstancedMesh {
-  // Ragged tiers of branches; five sides are enough at this distance.
-  const pos: number[] = [];
-  const r = seeded(3);
-  for (let t = 0; t < 7; t++) {
-    const y = 0.12 + t * 0.125;
-    const wide = 0.24 * (1 - t / 7.6);
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2 + t;
-      const b = a + 0.85;
-      const out = wide * (0.75 + r() * 0.5);
-      pos.push(0, y + 0.2, 0, Math.cos(a) * out, y - 0.03 - r() * 0.03, Math.sin(a) * out, Math.cos(b) * out, y - 0.02, Math.sin(b) * out);
-    }
-  }
-  const g = new T.BufferGeometry();
-  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  const spots: T.Matrix4[] = [];
-  const o = new T.Object3D();
-  for (let i = 0; i < 9000 && spots.length < 1100; i++) {
-    const [x, z] = [-150 + r() * 400, -140 + r() * 235];
-    const y = ground(x, z);
-    const steep = Math.hypot(ground(x + 1.5, z) - y, ground(x, z + 1.5) - y);
-    if (y < WATER + 2 || steep > 2.1 || noise(x * 0.05, z * 0.05) < 0.42) continue;
-    if (y > -6 && z > -52 && x > -112 && x < 142) continue;
-    if (Math.abs(x - 7) < 24 && z > -4) continue;
-    o.position.set(x, y - 0.4, z);
-    o.rotation.set((r() - 0.5) * 0.08, r() * 6, (r() - 0.5) * 0.08);
-    const s = 5 + r() * 8;
-    o.scale.set(s * (0.8 + r() * 0.4), s, s * (0.8 + r() * 0.4));
-    o.updateMatrix();
-    spots.push(o.matrix.clone());
-  }
-  const mesh = new T.InstancedMesh(g, new T.MeshStandardMaterial({ color: "#20291a", roughness: 1, side: T.DoubleSide }), spots.length);
-  spots.forEach((s, i) => mesh.setMatrixAt(i, s));
-  return mesh;
+  // Plants are set down on the ground as it was cut, which also spares working it out again.
+  const height = (x: number, z: number) => {
+    const [u, v] = [Math.min(nx - 1.001, Math.max(0, ((x - 50) / w + 0.5) * nx)), Math.min(nz - 1.001, Math.max(0, ((z + 20) / d + 0.5) * nz))];
+    const [i, j] = [Math.floor(u), Math.floor(v)];
+    const at = (a: number, b: number) => p.getY(b * (nx + 1) + a);
+    return (at(i, j) * (1 - u + i) + at(i + 1, j) * (u - i)) * (1 - v + j) + (at(i, j + 1) * (1 - u + i) + at(i + 1, j + 1) * (u - i)) * (v - j);
+  };
+  const steep = (x: number, z: number) => Math.hypot(height(x + 1.4, z) - height(x - 1.4, z), height(x, z + 1.4) - height(x, z - 1.4)) / 2.8;
+  return { mesh: new T.Mesh(g, materials.rock), land: { height, steep } };
 }
 
 /** The steps cut down the cliff from the terrace to the boathouse. */
@@ -615,18 +568,18 @@ function cliffSteps(m: Mason) {
 /* The sky and the water ------------------------------------------------------------------------ */
 
 const SKY = /* glsl */ `
-uniform vec3 moon; uniform float time;
-${NOISE}
-vec3 night(vec3 d){
+${NOISE}${DAY}
+vec3 heaven(vec3 d){
   float up = max(d.y, 0.);
-  vec3 c = mix(vec3(.05,.10,.20), vec3(.006,.013,.045), smoothstep(0., .55, up));
-  c += vec3(.16,.13,.12) * exp(-up * 14.) * .55;
-  float m = max(dot(d, moon), 0.);
-  c += vec3(.35,.45,.62) * (pow(m, 600.) * .5 + pow(m, 24.) * .16 + pow(m, 5.) * .055);
+  vec3 c = mix(airLow, airHigh, pow(smoothstep(0., .62, up), .55));
+  // The colour gathers round the sun and along the horizon beneath it.
+  float s = max(dot(d, airSun), 0.);
+  c += airGlow * (pow(s, 350.) * 1.6 + pow(s, 28.) * .5 + pow(s, 5.) * .3 * exp(-up * 3.5));
+  float m = max(dot(d, airMoon), 0.);
+  c += vec3(.35,.45,.62) * (pow(m, 600.) * .5 + pow(m, 24.) * .16 + pow(m, 5.) * .055) * airNight;
   // A band of far stars, then the near ones.
   float band = exp(-pow(dot(d, normalize(vec3(.55,.45,-.35))) * 3.4, 2.));
-  c += vec3(.10,.11,.17) * band * fbm(d * 7.) * smoothstep(.05, .4, up);
-  return c;
+  return c + vec3(.10,.11,.17) * band * fbm(d * 7.) * smoothstep(.05, .4, up) * airNight;
 }
 float stars(vec3 d){
   float s = 0.;
@@ -640,32 +593,37 @@ float stars(vec3 d){
 }
 vec4 clouds(vec3 d){
   if (d.y < .02) return vec4(0.);
-  vec2 p = d.xz / (d.y + .12) * .9 + vec2(time * .004, 0.);
+  vec2 p = d.xz / (d.y + .12) * .9 + vec2(time * .006, 0.);
   float n = fbm(vec3(p * 1.1, time * .006)) + .35 * fbm(vec3(p * 3.6, 4.));
   float a = smoothstep(.62, .95, n) * smoothstep(.02, .16, d.y) * .8;
-  float near = pow(max(dot(d, moon), 0.), 6.);
-  return vec4(mix(vec3(.035,.055,.10), vec3(.42,.5,.62), near * .8 + n * .06), a);
+  vec3 dark = mix(airHigh * .8 + airHaze * .45, vec3(.035,.055,.10), airNight);
+  vec3 bright = airGlow * (.35 + 1.1 * pow(max(dot(d, airSun), 0.), 3.)) + airLow * .45;
+  bright = mix(bright, vec3(.42,.5,.62) * pow(max(dot(d, airMoon), 0.), 6.) * .8, airNight);
+  // Thin edges are lit through; thick middles stay in shade.
+  return vec4(dark + bright * (1.25 - smoothstep(.62, 1.05, n)) , a);
 }`;
 
-export function makeSky(moon: T.Vector3) {
-  const uniforms = { moon: { value: moon }, time: { value: 0 } };
+export function makeSky() {
   const mesh = new T.Mesh(
-    new T.SphereGeometry(1500, 48, 32),
+    new T.SphereGeometry(1900, 48, 32),
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      uniforms,
+      uniforms: day,
       vertexShader: "varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
       fragmentShader: `varying vec3 vDir; ${SKY}
       void main(){
         vec3 d = normalize(vDir);
-        vec3 c = night(d) + vec3(.85,.9,1.) * stars(d);
-        float m = dot(d, moon);
+        vec3 c = heaven(d);
+        if (airNight > .02) c += vec3(.85,.9,1.) * stars(d) * airNight;
+        c += vec3(9.,5.2,2.4) * (airGlow.r + .15) * smoothstep(.99955, .99975, dot(d, airSun)) * (1. - airNight);
+        float m = dot(d, airMoon);
         float disc = smoothstep(.99935, .99945, m);
         if (disc > 0.) {
-          vec3 q = (d - moon * m) * 60.;
+          vec3 q = (d - airMoon * m) * 60.;
           float seas = fbm(q * 1.3 + 5.);
-          c = mix(c, vec3(1.9,1.85,1.7) * (.62 + .45 * smoothstep(.3, .62, seas)), disc);
+          // By day the moon is a pale ghost.
+          c = mix(c, mix(c + .16, vec3(1.9,1.85,1.7), airNight) * (.62 + .45 * smoothstep(.3, .62, seas)), disc * (.35 + .65 * airNight));
         }
         vec4 k = clouds(d);
         gl_FragColor = vec4(mix(c, k.rgb, k.a), 1.);
@@ -674,43 +632,62 @@ export function makeSky(moon: T.Vector3) {
   );
   mesh.renderOrder = -1;
   mesh.frustumCulled = false;
-  return { mesh, uniforms };
+  return mesh;
 }
 
-/** Dark water that shows the castle upside down, broken by a light wind. */
+/** A mirror for the castle and the sky, broken by moving ripples. */
 export class Lake {
   readonly mesh: T.Mesh<T.PlaneGeometry, T.ShaderMaterial>;
   private target: T.WebGLRenderTarget;
+  private ripples: T.WebGLRenderTarget;
   private eye = new T.PerspectiveCamera();
   private flip = new T.Matrix4();
 
-  constructor(size: number, moon: T.Vector3) {
+  constructor(renderer: T.WebGLRenderer, size: number) {
     this.target = new T.WebGLRenderTarget(size, Math.round(size * 0.6), { type: T.HalfFloatType });
+    // The slope of a choppy patch of water that meets itself at every edge: waves of whole-number counts.
+    this.ripples = bake(
+      renderer,
+      256,
+      `void main(){ vec2 g = vec2(0.);
+        for (int i = 0; i < 40; i++) { float f = float(i); float a = h31(vec3(f, 1., 7.)) * 6.2832; float n = 2. + pow(h31(vec3(f, 5., 2.)), 1.6) * 22.;
+          vec2 k = floor(vec2(cos(a), sin(a)) * n + .5); float w = length(k); if (w < 1.) continue;
+          float ph = dot(k, at) * 6.28318 + h31(vec3(f, 3., 3.)) * 6.2832; g += k / w * cos(ph) * exp(sin(ph) - 1.) / pow(w, .35); }
+        gl_FragColor = vec4(g * .22, 0., 1.); }`,
+      true,
+    );
+    this.ripples.texture.anisotropy = 4;
     this.mesh = new T.Mesh(
-      new T.PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2),
+      new T.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2),
       new T.ShaderMaterial({
-        uniforms: { mirror: { value: this.target.texture }, flip: { value: this.flip }, moon: { value: moon }, time: { value: 0 } },
+        uniforms: { ...day, mirror: { value: this.target.texture }, ripples: { value: this.ripples.texture }, flip: { value: this.flip } },
         vertexShader: "uniform mat4 flip; varying vec4 vUv4; varying vec3 vAt; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vAt = w.xyz; vUv4 = flip * w; gl_Position = projectionMatrix * viewMatrix * w; }",
-        fragmentShader: `uniform sampler2D mirror; varying vec4 vUv4; varying vec3 vAt; ${SKY}
-        float wave(vec2 p){ return fbm(vec3(p * .16 + vec2(time * .10, time * .05), time * .12)) * 1.2 + fbm(vec3(p * .7 - vec2(time * .2, 0.), time * .3)) * .4; }
+        fragmentShader: `uniform sampler2D mirror, ripples; varying vec4 vUv4; varying vec3 vAt; ${NOISE}${DAY}${AIR}
         void main(){
           vec3 toEye = cameraPosition - vAt; float far = length(toEye); vec3 v = toEye / far;
-          float e = .12 + far * .0012;
-          float w = wave(vAt.xz);
-          vec2 g = vec2(wave(vAt.xz + vec2(e, 0.)) - w, wave(vAt.xz + vec2(0., e)) - w) / e;
-          vec3 n = normalize(vec3(-g.x * .16, 1., -g.y * .16));
-          vec2 uv = vUv4.xy / vUv4.w + n.xz * vec2(.10, .22) * min(1., 40. / far + .25);
+          // Three sheets of ripples slide over one another, so the pattern never repeats itself.
+          vec2 g = texture2D(ripples, vAt.xz * .021 + time * vec2(.010, .006)).xy
+                 + texture2D(ripples, vAt.zx * .057 - time * vec2(.013, .017)).xy * .75
+                 + texture2D(ripples, vAt.xz * .19 + time * vec2(-.045, .030)).xy * .5 * (1. - smoothstep(30., 160., far));
+          // Gusts darken one part of the lake while another lies still.
+          float gust = .3 + .9 * smoothstep(.3, .75, n3(vec3(vAt.xz * .012 + time * .02, time * .04)));
+          g *= gust;
+          vec3 n = normalize(vec3(-g.x * .12, 1., -g.y * .12));
+          vec2 uv = vUv4.xy / vUv4.w + n.xz * vec2(.16, .34) * min(1., 40. / far + .22);
           vec3 seen = texture2D(mirror, clamp(uv, .002, .998)).rgb;
-          float fres = .06 + .94 * pow(1. - max(dot(v, n), 0.), 4.);
-          vec3 c = mix(vec3(.004,.012,.022), seen * vec3(.8,.9,1.), clamp(fres * 1.15, 0., 1.));
-          c += vec3(.8,.86,1.) * pow(max(dot(reflect(-v, normalize(vec3(-g.x * .3, 1., -g.y * .3))), moon), 0.), 240.) * 1.3;
+          float fres = .05 + .95 * pow(1. - max(dot(v, n), 0.), 4.2);
+          vec3 deep = mix(vec3(.010,.028,.032), vec3(.004,.012,.022), airNight) * (.4 + dot(airFill, vec3(.8)));
+          vec3 c = mix(deep, seen * vec3(.86,.93,1.), clamp(fres * 1.12, 0., 1.));
+          // A path of glints under the sun, and under the moon at night.
+          vec3 back = reflect(-v, normalize(vec3(-g.x * .3, 1., -g.y * .3)));
+          c += airGlow * pow(max(dot(back, normalize(airSun + vec3(0., .04, 0.))), 0.), 260.) * 4. * step(-.02, airSun.y);
+          c += vec3(.8,.86,1.) * pow(max(dot(back, airMoon), 0.), 240.) * 1.3 * airNight;
           // The viaduct's arches act as slits: two sets of ripples meet on the water and interfere.
           vec2 s1 = vAt.xz - vec2(-6., 34.), s2 = vAt.xz - vec2(18., 34.);
-          float r1 = length(s1 + n.xz * 2.), r2 = length(s2 + n.xz * 2.);
+          float r1 = length(s1 + g * .5), r2 = length(s2 + g * .5);
           float meet = cos(r1 * .55 - time * 1.1) + cos(r2 * .55 - time * 1.1);
-          c += vec3(.10,.42,.38) * meet * meet * .16 * smoothstep(34., 52., vAt.z) * exp(-(r1 + r2) * .009) * (.4 + fres);
-          float haze = smoothstep(260., 900., far);
-          gl_FragColor = vec4(mix(c, vec3(.028,.052,.10), haze), 1.);
+          c += vec3(.10,.42,.38) * meet * meet * .16 * smoothstep(34., 52., vAt.z) * exp(-(r1 + r2) * .009) * (.4 + fres) * (.25 + .75 * airNight);
+          gl_FragColor = vec4(air(c, -toEye), 1.);
         }`,
       }),
     );
@@ -730,28 +707,33 @@ export class Lake {
     eye.projectionMatrix.copy(camera.projectionMatrix);
     // `lookAt` keeps "up" up, so the picture is a mirror image: turn it over when it is read.
     this.flip.set(0.5, 0, 0, 0.5, 0, -0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
-    // Nothing below the surface may show in it.
-    const plane = new T.Plane(new T.Vector3(0, 1, 0), -WATER + 0.1);
+    // Nothing below the surface may show in it. The near end of the view is tilted to lie on the water
+    // (Lengyel's oblique clipping): a clipping plane would need a second copy of every shader.
+    const plane = new T.Plane(new T.Vector3(0, 1, 0), -WATER + 0.1).applyMatrix4(eye.matrixWorldInverse);
+    const e = eye.projectionMatrix.elements;
+    const cut = new T.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
+    const corner = new T.Vector4((Math.sign(cut.x) + e[8]) / e[0], (Math.sign(cut.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
+    cut.multiplyScalar(2 / cut.dot(corner));
+    [e[2], e[6], e[10], e[14]] = [cut.x, cut.y, cut.z + 1, cut.w];
     this.mesh.visible = false;
-    const kept = [renderer.getRenderTarget(), renderer.clippingPlanes] as const;
-    renderer.clippingPlanes = [plane];
+    const kept = renderer.getRenderTarget();
     renderer.setRenderTarget(this.target);
     renderer.clear();
     renderer.render(scene, eye);
-    renderer.setRenderTarget(kept[0]);
-    renderer.clippingPlanes = kept[1];
+    renderer.setRenderTarget(kept);
     this.mesh.visible = true;
   }
 
   dispose() {
     this.target.dispose();
+    this.ripples.dispose();
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
   }
 }
 
 /** `beyond` is what stands where the staircase hall goes, so it is taken away as the doors open. */
-export async function makeOutside(materials: Materials): Promise<{ group: T.Group; beyond: T.Object3D; moving: Moving }> {
+export async function makeOutside(renderer: T.WebGLRenderer, materials: Materials, small: boolean): Promise<{ group: T.Group; beyond: T.Object3D; moving: Moving; relief: T.WebGLRenderTarget }> {
   const m = new Mason();
   m.at(-6, 0, -8, 0, () => curtain(m));
   await rest();
@@ -842,13 +824,18 @@ export async function makeOutside(materials: Materials): Promise<{ group: T.Grou
   });
   const beyond = await m.buildSlowly(materials);
   group.add(beyond);
-  const land = await terrain(materials);
-  group.add(land);
+  const { mesh, land } = await terrain(materials, small);
+  group.add(mesh);
   group.traverse((o) => {
     if (o instanceof T.Mesh && o.name !== "glass") o.castShadow = o.receiveShadow = true;
   });
-  const trees = pines();
-  trees.castShadow = true;
-  group.add(trees, ranges());
-  return { group, beyond, moving };
+  await rest();
+  group.add(...forest(land, small));
+  await rest();
+  const { from, to, z, wide } = DECK;
+  const bay = (to - from) / 11;
+  group.add(...garden(land, Array.from({ length: 11 }, (_, i) => i).flatMap((i) => [-1, 1].map((s) => ({ x: from + bay * i + 0.75, z: z + s * (wide / 2 - 0.03), y: 1.4, long: bay - 1.5 }))), small));
+  const { mesh: peaks, relief } = mountains(renderer, small);
+  group.add(peaks);
+  return { group, beyond, moving, relief };
 }

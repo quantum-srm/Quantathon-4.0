@@ -40,6 +40,21 @@ const written = {
     { role: "Co-convenor", name: "Dr. R. Thilagavathy" },
     { role: "Co-convenor", name: "Dr. Nalini S." },
   ] as { role: string; name: string; photo?: string }[],
+  // The club's executive and core members, with their titles from sqcc.in/team. The two leads stand side by side as equals, in order of name.
+  team: {
+    leads: [
+      { role: "Vice President", name: "Anchit Lahkar" },
+      { role: "President", name: "Soham Santra" },
+    ],
+    core: [
+      { role: "Domain Head", name: "Ali" },
+      { role: "Sponsorship Head, Design Head", name: "Shourya Parashar" },
+      { role: "Content Head, Events Head", name: "Snehal Das" },
+      { role: "Core Member", name: "Shibraj Das" },
+      { role: "Treasurer", name: "Harsh Singh Tomar" },
+    ],
+    everyone: "and all the members of the SRM Quantum Computing Club",
+  },
   faq: [
     { question: "Do I need to know quantum computing?", answer: "Not for the talks or the app sprint. For Quantathon, your idea must use quantum." },
     { question: "Can students from other colleges take part?", answer: "Yes, from any college. The first two rounds are online." },
@@ -82,6 +97,7 @@ export const schedule = pick(written.schedule, SAMPLE.schedule);
 export const faq = pick(written.faq, SAMPLE.faq);
 export const tracks = pick(written.tracks, SAMPLE.tracks);
 export const organisers = pick(written.organisers, SAMPLE.organisers);
+export const { team } = written;
 
 /** The programme is not final, so the page says so. */
 export const scheduleNote = "Tentative three-day programme";

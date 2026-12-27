@@ -27,6 +27,7 @@ import {
   statement,
   tagline,
   talks,
+  team,
   tracks,
   tracksNote,
 } from "@/frontend/content";
@@ -143,7 +144,7 @@ export default async function Home() {
         {talks.items.length > 0 && <Talks {...talks} />}
 
         {(posterUrl || brochureHref) && (
-          <section className="place" data-place="gallery" style={{ "--n": 1 } as CSSProperties} aria-label="Poster and brochure">
+          <section className="place" data-place="pier" style={{ "--n": 1 } as CSSProperties} aria-label="Poster and brochure">
             <div className="hung poster-block">
             {posterUrl && (
               <figure className="poster">
@@ -241,7 +242,7 @@ export default async function Home() {
             </ul>
           </section>
         )}
-        {organisers.length > 0 && <Organisers people={organisers} />}
+        {organisers.length > 0 && <Organisers people={organisers} team={team} />}
 
       <section className="station closing" data-place="lake" aria-labelledby="join-h">
         <div>
