@@ -35,26 +35,3 @@ export function Sigil({ n }: { n: number }) {
     </svg>
   );
 }
-
-/** A qubit drawn as a constellation: the Bloch sphere, with its state as a bright arrow. Decorative. */
-export function BlochStars() {
-  return (
-    <svg className="bloch" viewBox="0 0 240 280" fill="none" stroke="currentColor" aria-hidden="true">
-      <circle cx="120" cy="140" r="92" strokeWidth="1.4" />
-      <ellipse cx="120" cy="140" rx="92" ry="27" strokeDasharray="3 5" />
-      <ellipse cx="120" cy="140" rx="34" ry="92" strokeDasharray="3 5" />
-      <path d="M120 48V232" strokeDasharray="3 5" />
-      <path d="M120 140L176 82M176 82L161 86M176 82L173 97" strokeWidth="2.6" />
-      <g fill="#fff6dc" stroke="none">
-        {[[120, 48, 4.5], [120, 232, 4.5], [28, 140, 3], [212, 140, 3], [120, 140, 3], [176, 82, 5], [55, 75, 2.4], [185, 205, 2.4], [55, 205, 2.4]].map(([x, y, r]) => (
-          <circle key={`${x}-${y}`} cx={x} cy={y} r={r} />
-        ))}
-      </g>
-      <g fill="currentColor" stroke="none" fontSize="20" textAnchor="middle">
-        <text x="120" y="34">|0⟩</text>
-        <text x="120" y="262">|1⟩</text>
-        <text x="200" y="78">|ψ⟩</text>
-      </g>
-    </svg>
-  );
-}

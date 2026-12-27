@@ -8,6 +8,10 @@ import { z } from "zod";
 
 const text = (max: number) => z.string().trim().min(1, "Required").max(max);
 
+/** The challenge tracks a team can register for. These names are what the main site stores. */
+export const TRACKS = ["Quantum Algorithms", "Quantum AI & Machine Learning", "Quantum-Safe Cryptography", "Quantum Optimisation"] as const;
+export type Track = (typeof TRACKS)[number];
+
 const memberSchema = z.object({
   name: text(120),
   email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address").max(200)),
@@ -19,6 +23,7 @@ export const registerSchema = z.object({
   /** Made once per form, so a double click or a retry cannot register the team twice. */
   externalId: z.string().regex(/^[A-Za-z0-9_-]{8,80}$/),
   teamName: text(80),
+  track: z.enum(TRACKS, { error: "Choose a track for your team" }),
   members: z
     .array(memberSchema)
     .min(1, "Add at least one person")
@@ -50,13 +55,14 @@ export type ApiMember = {
   consent: true;
   isLeader: boolean;
 };
-export type ApiBody = { externalId: string; teamName: string; members: ApiMember[] };
+export type ApiBody = { externalId: string; teamName: string; track: Track; members: ApiMember[] };
 
 /** The first person on the form is the team leader, and the only one the club will email. */
 export function toApiBody(data: RegisterData): ApiBody {
   return {
     externalId: data.externalId,
     teamName: data.teamName,
+    track: data.track,
     members: data.members.map((m, i) => ({
       name: m.name,
       email: m.email,

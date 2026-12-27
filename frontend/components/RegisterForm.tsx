@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-import { registerSchema } from "@/backend/payload";
+import { registerSchema, type Track } from "@/backend/payload";
 import { countAction } from "@/frontend/analytics";
+import { HOUSES, chooseHouse, useHouse } from "@/frontend/houses";
+
+import { Sigil } from "./Sigil";
 
 type Person = { name: string; email: string; organisation: string; phone: string };
 type Errors = Record<string, string>;
-type Done = { status: "CONFIRMED" | "WAITLISTED"; team: string; leader: string; emailSent: boolean };
+type Done = { status: "CONFIRMED" | "WAITLISTED"; team: string; track: Track; leader: string; emailSent: boolean };
 
 const blank = (organisation = ""): Person => ({ name: "", email: "", organisation, phone: "" });
 
@@ -27,6 +30,8 @@ const keyFor = (path: PropertyKey[]) => path.map(String).join(".");
 
 export function RegisterForm({ min, max, waitlist, clubUrl }: { min: number; max: number; waitlist: boolean; clubUrl: string }) {
   const [teamName, setTeamName] = useState("");
+  // Chosen here or in the castle: a house is a track.
+  const house = useHouse();
   const [members, setMembers] = useState<Person[]>(() => Array.from({ length: min }, () => blank()));
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState("");
@@ -78,7 +83,7 @@ export function RegisterForm({ min, max, waitlist, clubUrl }: { min: number; max
     setBanner(null);
 
     attemptId.current ??= crypto.randomUUID();
-    const input = { externalId: attemptId.current, teamName, members, consent, website, turnstileToken: token };
+    const input = { externalId: attemptId.current, teamName, track: house === null ? undefined : HOUSES[house].track, members, consent, website, turnstileToken: token };
     const check = registerSchema.safeParse(input);
     if (!check.success) {
       const next: Errors = {};
@@ -105,6 +110,7 @@ export function RegisterForm({ min, max, waitlist, clubUrl }: { min: number; max
         setDone({
           status: body.status === "WAITLISTED" ? "WAITLISTED" : "CONFIRMED",
           team: check.data.teamName,
+          track: check.data.track,
           leader: check.data.members[0].email,
           emailSent: body.emailSent === true,
         });
@@ -126,9 +132,17 @@ export function RegisterForm({ min, max, waitlist, clubUrl }: { min: number; max
     }
   }
 
+  // The form is much taller than this message: bring the message to the visitor.
+  const doneRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!done) return;
+    doneRef.current?.scrollIntoView({ block: "center", behavior: "instant" });
+    doneRef.current?.focus({ preventScroll: true });
+  }, [done]);
+
   if (done) {
     return (
-      <div className="done" role="status">
+      <div className="done" role="status" ref={doneRef} tabIndex={-1}>
         <p className="done-mark" aria-hidden="true">
           <span />
           <span />
@@ -136,6 +150,9 @@ export function RegisterForm({ min, max, waitlist, clubUrl }: { min: number; max
         <h3>{done.status === "CONFIRMED" ? `${done.team} is registered.` : `${done.team} is on the waitlist.`}</h3>
         <p>
           {done.status === "WAITLISTED" ? "We are full for now, so the team is on the waitlist. An organiser will get in touch with your team leader if a place opens." : "Your team has a place."}
+        </p>
+        <p>
+          Your track is <strong>{done.track}</strong>.
         </p>
         {done.emailSent ? (
           <p>
@@ -186,6 +203,38 @@ export function RegisterForm({ min, max, waitlist, clubUrl }: { min: number; max
           </p>
         )}
       </div>
+
+      <fieldset className="track-pick" aria-describedby={errors.track ? "track-err" : undefined}>
+        <legend>Your track</legend>
+        <div>
+          {HOUSES.map((h, i) => (
+            <label key={h.track} style={{ "--house": `var(--house-${i})` } as CSSProperties}>
+              <input
+                type="radio"
+                name="track"
+                id={`track${i}`}
+                value={h.track}
+                checked={house === i}
+                onChange={() => {
+                  chooseHouse(i);
+                  setErrors((x) => ({ ...x, track: "" }));
+                }}
+                aria-invalid={Boolean(errors.track) && house === null}
+              />
+              <span>
+                <b>{h.track}</b>
+                <small>{h.house}</small>
+              </span>
+              <Sigil n={i} />
+            </label>
+          ))}
+        </div>
+        {errors.track && house === null && (
+          <p id="track-err" className="err">
+            {errors.track}
+          </p>
+        )}
+      </fieldset>
 
       {members.map((m, i) => (
         <fieldset key={i} className="person">

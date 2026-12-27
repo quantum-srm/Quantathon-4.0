@@ -11,6 +11,8 @@
  *   builds show only what is written here.
  */
 
+import type { Track } from "@/backend/payload";
+
 const written = {
   about: [
     "Explore the next frontier of computing through ideas, algorithms and real-world problem solving.",
@@ -21,7 +23,7 @@ const written = {
     { name: "Quantum AI & Machine Learning", text: "Explore hybrid quantum-classical models for intelligent applications." },
     { name: "Quantum-Safe Cryptography", text: "Investigate secure communication and post-quantum solutions." },
     { name: "Quantum Optimisation", text: "Develop creative approaches to optimisation and scientific computing." },
-  ] as { name: string; text: string }[],
+  ] as { name: Track; text: string }[],
   schedule: [
     { day: "Tuesday 16 March", name: "Learn", text: "Quantum talks, a hands-on quantum zone and an app-building sprint open to every student." },
     {

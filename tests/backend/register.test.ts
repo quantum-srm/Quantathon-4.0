@@ -8,6 +8,7 @@ const config: RegisterConfig = { apiBase: "https://club.example", slug: "quantat
 const raw = (over: Record<string, unknown> = {}) => ({
   externalId: "abcdef12-3456-7890-abcd-ef1234567890",
   teamName: "Qubit Breakers",
+  track: "Quantum-Safe Cryptography",
   members: [
     { name: "Ada", email: "ada@x.org", organisation: "SRM", phone: "" },
     { name: "Bob", email: "bob@x.org", organisation: "SRM", phone: "" },
@@ -41,6 +42,19 @@ describe("handleRegister", () => {
     const sent = JSON.parse(init.body);
     expect(sent.members.map((m: { isLeader: boolean }) => m.isLeader)).toEqual([true, false]);
     expect(sent.members.every((m: { consent: boolean }) => m.consent)).toBe(true);
+  });
+
+  it("sends the team's track, and notes in the log when the main site did not store it", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    fetchImpl.mockResolvedValue(json(201, { ok: true, status: "CONFIRMED", track: "Quantum-Safe Cryptography" }));
+    expect((await run()).status).toBe(200);
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body).track).toBe("Quantum-Safe Cryptography");
+    expect(log).not.toHaveBeenCalled();
+    // A main site that predates tracks drops the field. The team is still registered.
+    fetchImpl.mockResolvedValue(json(201, { ok: true, status: "CONFIRMED" }));
+    expect((await run()).body).toMatchObject({ ok: true, status: "CONFIRMED" });
+    expect(log).toHaveBeenCalledTimes(1);
+    log.mockRestore();
   });
 
   it("passes on whether the confirmation email went out, defaulting to not sent", async () => {

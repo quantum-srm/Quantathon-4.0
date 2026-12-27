@@ -23,9 +23,10 @@ text so you can style every section. That sample text never reaches a production
 | What | Where |
 | --- | --- |
 | Colours, fonts, sizes, spacing tokens | `app/theme.css` |
-| All styling | `app/globals.css` (base, buttons, form) and `app/sections.css` (hero, about, tracks, programme, organisers), or add your own CSS files |
+| All styling | `app/globals.css` (base, buttons, form) and `app/sections.css` (about, programme, rounds, organisers), `frontend/components/castle.css` (the castle and track picker), or add your own CSS files |
 | Page layout, sections, order, markup | `app/page.tsx`, `app/layout.tsx` |
-| The look and feel of the form and the hero animation | `frontend/components/` |
+| The look and feel of the form and the castle | `frontend/components/`, `frontend/castle/` |
+| Each house's name, room, starting ideas and reading list | `frontend/houses.ts` (the track names themselves are in `backend/payload.ts`) |
 | Fonts (`next/font`), favicon, page title and description | `app/layout.tsx`, `app/icon.png`, `app/apple-icon.png`, `app/favicon.ico` |
 | Words: About, schedule, FAQ, tagline | `frontend/content.ts` |
 | The brochure and the poster | Uploaded on the main site when the event is created or edited, and shown here automatically (the poster in the hero, the brochure as a button). Nothing to replace in this repository. `public/Quantathon_4.0_Brochure.pdf` is only the fallback used when the main site has no brochure for the event |
@@ -39,7 +40,7 @@ These are how the page and the form talk to the backend. Restyle around them, do
 - **The registration form must stay** and must post to `/api/register`, and only there. It is the
   only call the page itself makes to a server. Visit counting (`SiteAnalytics.tsx`) loads separately.
 - **Form behaviour in `frontend/components/RegisterForm.tsx`:** keep the field ids (`team`,
-  `n0`/`e0`/`o0`/`p0` for the leader, then `n1`… for each teammate), the leader-first rule (the
+  `track0` to `track3`, `n0`/`e0`/`o0`/`p0` for the leader, then `n1`… for each teammate), the leader-first rule (the
   first person listed is the leader and the only one emailed), the single consent checkbox, the
   hidden `website` honeypot field (hidden from people, never remove it), the one-id-per-attempt
   logic, and the Turnstile widget slot. You may change markup and classes; keep what each field

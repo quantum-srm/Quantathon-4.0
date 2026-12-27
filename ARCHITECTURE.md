@@ -93,13 +93,15 @@ When `open` is false, `reason` is one of `NOT_YET_OPEN`, `CLOSED`, `FULL`, `NOT_
 **`POST /external/registrations` request** (built by `toApiBody` in `backend/payload.ts`):
 
 ```json
-{ "externalId": "d3b0…-uuid", "teamName": "Qubit Breakers",
+{ "externalId": "d3b0…-uuid", "teamName": "Qubit Breakers", "track": "Quantum Algorithms",
   "members": [
     { "name": "Ada", "email": "ada@x.org", "organisation": "SRM", "phone": "+91…", "consent": true, "isLeader": true },
     { "name": "Bob", "email": "bob@x.org", "organisation": "SRM", "consent": true, "isLeader": false } ] }
 ```
 
 Rules the main site enforces: exactly one leader (this site makes the first person the leader),
+`track` is one of the names in `TRACKS` (`backend/payload.ts`); the main site stores it with the team and
+repeats it in its reply, and this server logs an error if the reply comes back without it.
 `consent` must be `true` for everyone, 1 to 20 members (the event's own min/max also apply), emails are
 lower-cased, `externalId` is 1 to 80 characters from `A-Z a-z 0-9 _ -`. `phone` is omitted when blank.
 
@@ -161,7 +163,7 @@ automatically: an organiser handles them on the main site.
 | `app/layout.tsx` | Fonts (`next/font`), page title and description, theme colour, loads the CSS |
 | `app/theme.css` | Design tokens: colours, fonts, type scale, spacing |
 | `app/globals.css` | Base styles, buttons, registration form and footer |
-| `app/sections.css` | Hero (with the poster), about, tracks, programme, organisers |
+| `app/sections.css` | About, programme, rounds, talks, sprint, organisers |
 | `app/icon.svg` | Favicon |
 | `frontend/components/PdfPreview.tsx` | Draws a page of a PDF poster as a picture in the visitor's browser (pdf.js). Needs the main site to allow cross-site reads of the file, which it does |
 
@@ -170,7 +172,10 @@ The brochure and the poster are uploaded on the main site with the event. The st
 | `frontend/content.ts` | The words: about, tracks, programme, organisers, FAQ, tagline. Empty list = section hidden in production; sample text appears only in `npm run dev` |
 | `frontend/format.ts` | Dates and times in India time (`formatDay`, `formatTime`, `formatRange`) |
 | `frontend/components/RegisterForm.tsx` | The registration form (dynamic member rows, errors, honeypot, Turnstile slot, success screen) |
-| `frontend/components/Eclipse.tsx` | The eclipse and orbit artwork in the hero (decorative SVG) |
+| `frontend/components/Castle.tsx`, `castle.css` | The top of the page: event name, the three days on the walk in, the four doors and each track's room. Falls back to pictures and text without WebGL |
+| `frontend/houses.ts` | The four houses, one per track, and the chosen one, shared by the castle and the form |
+| `frontend/castle/` | The 3D castle: `world.ts` (camera, light, entry point), `outside.ts`, `inside.ts`, `rooms.ts`, `quantum.ts` (circuits, Bloch spheres, instruments), `materials.ts`, `kit.ts` (building parts), `film.ts` (bloom, colour) |
+| `public/castle/` | Textures, pictures and furniture for it, and `still-*.webp`, the fallback pictures. Sources in `CREDITS.md` |
 
 ### Tests (`npm test`)
 

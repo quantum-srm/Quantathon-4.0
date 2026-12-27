@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { messageFor, registerSchema, toApiBody, type RegisterInput } from "@/backend/payload";
+import { messageFor, registerSchema, TRACKS, toApiBody, type RegisterInput } from "@/backend/payload";
 
 const member = (email: string, over: Partial<RegisterInput["members"][number]> = {}) => ({
   name: "Ada Lovelace",
@@ -13,6 +13,7 @@ const member = (email: string, over: Partial<RegisterInput["members"][number]> =
 const input = (over: Partial<RegisterInput> = {}): RegisterInput => ({
   externalId: "abcdef12-3456-7890-abcd-ef1234567890",
   teamName: "  Qubit Breakers ",
+  track: "Quantum Algorithms",
   members: [member("ada@x.org"), member("bob@x.org", { name: "Bob" })],
   consent: true,
   website: "",
@@ -25,6 +26,12 @@ describe("registerSchema", () => {
     const r = registerSchema.safeParse(input());
     expect(r.success).toBe(true);
     if (r.success) expect(r.data.teamName).toBe("Qubit Breakers");
+  });
+
+  it.each([["none", ""], ["one that does not exist", "Quantum Cooking"], ["a missing one", undefined]])("asks for a track when given %s", (_name, track) => {
+    const r = registerSchema.safeParse(input({ track: track as never }));
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]).toMatchObject({ path: ["track"], message: "Choose a track for your team" });
   });
 
   it("requires the consent box", () => {
@@ -61,6 +68,10 @@ describe("toApiBody", () => {
     expect(body.members.map((m) => m.isLeader)).toEqual([true, false]);
     expect(body.members.map((m) => m.email)).toEqual(["ada@x.org", "bob@x.org"]);
     expect(body.members.every((m) => m.consent === true)).toBe(true);
+  });
+
+  it.each(TRACKS)("sends the chosen track by name: %s", (track) => {
+    expect(toApiBody(registerSchema.parse(input({ track }))).track).toBe(track);
   });
 
   it("sends no phone key at all when the phone is blank", () => {

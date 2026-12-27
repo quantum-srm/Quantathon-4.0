@@ -68,6 +68,9 @@ export async function handleRegister(args: {
   const body = ((await res.json().catch(() => ({}))) ?? {}) as Record<string, unknown>;
 
   if ((res.status === 200 || res.status === 201) && body.ok === true) {
+    if (body.repeated !== true && body.track !== data.track) {
+      console.error("The team was registered, but the main site did not store its track", data.externalId, data.track);
+    }
     return {
       status: 200,
       body: { ok: true, status: body.status === "WAITLISTED" ? "WAITLISTED" : "CONFIRMED", emailSent: body.emailSent === true },

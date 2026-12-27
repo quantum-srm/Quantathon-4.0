@@ -5,8 +5,8 @@ import type * as Three from "three";
 
 /**
  * The live 3D layer: a besom broom that crosses the page as you scroll, and a small gold atom that
- * darts about and dodges the pointer. Both keep to the empty bands between sections (and the picture
- * side of the hero), so they never pass behind words.
+ * darts about and dodges the pointer. Both keep to the empty bands between sections, so they never
+ * pass behind words, and wait until the castle at the top has been left behind.
  * Decorative: without WebGL, or with reduced motion, it is simply not there.
  */
 export function Flight() {
@@ -200,6 +200,8 @@ async function fly(T: typeof Three, canvas: HTMLCanvasElement): Promise<() => vo
   let first = true;
   let jumped = false;
   let lastBand = -1;
+  const castle = document.querySelector(".castle-stage");
+  let resting = false;
   const spot = new T.Vector3();
 
   renderer.setAnimationLoop((now) => {
@@ -209,16 +211,21 @@ async function fly(T: typeof Three, canvas: HTMLCanvasElement): Promise<() => vo
 
     // The nearest band: the broom crosses it as it travels up the window, left to right, then back.
     const tall = window.innerHeight;
-    const hero = window.scrollY < tall * 0.55;
+    if (castle && castle.getBoundingClientRect().bottom > tall * 0.2) {
+      if (!resting) renderer.clear();
+      resting = first = true;
+      return;
+    }
+    resting = false;
     let near = 0;
     gaps.forEach((g, i) => {
       if (Math.abs(g - window.scrollY - tall / 2) < Math.abs(gaps[near] - window.scrollY - tall / 2)) near = i;
     });
-    const down = hero ? 0.16 - window.scrollY / tall : (gaps[near] - window.scrollY) / tall;
+    const down = (gaps[near] - window.scrollY) / tall;
     const bandY = (0.5 - down) * 10;
     const way = near % 2 ? 1 : -1;
-    const across = hero ? 0.24 + (window.scrollY / tall) * 0.9 : way * (0.5 - down) * 1.5;
-    const band = hero ? -1 : near;
+    const across = way * (0.5 - down) * 1.5;
+    const band = near;
     aim.set(across * wide, bandY + Math.sin(t * 1.3) * 0.12, 0);
     // A new band starts from outside the window, never by cutting across the words.
     if (band !== lastBand && !first) {
@@ -257,10 +264,10 @@ async function fly(T: typeof Three, canvas: HTMLCanvasElement): Promise<() => vo
       // Anywhere in the band but where the broom is.
       let x = 0;
       for (let tries = 0; tries < 8; tries++) {
-        x = hero ? wide * (0.04 + Math.random() * 0.24) : (Math.random() - 0.5) * wide * 0.86;
-        if (hero || Math.abs(x - aim.x) > wide * 0.24) break;
+        x = (Math.random() - 0.5) * wide * 0.86;
+        if (Math.abs(x - aim.x) > wide * 0.24) break;
       }
-      dart.set(x, hero ? -0.9 - Math.random() * 1.2 : (Math.random() - 0.5) * 0.7, 1);
+      dart.set(x, (Math.random() - 0.5) * 0.7, 1);
       nextDart = t + 1.6 + Math.random() * 2.4;
     }
     spot.set(dart.x, bandY + dart.y, 1);

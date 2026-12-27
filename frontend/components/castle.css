@@ -1,0 +1,605 @@
+/* The castle at the top of the page: the picture, and the words laid over it. */
+:root {
+  --house-0: #ff9d86;
+  --house-1: #a3caff;
+  --house-2: #8ff0c0;
+  --house-3: #ffd27a;
+}
+
+.castle-stage {
+  position: relative;
+  background: #060a14;
+}
+.castle-stage.film {
+  height: 680svh;
+}
+@media (prefers-reduced-motion: reduce) {
+  .castle-stage.film {
+    height: 220svh;
+  }
+}
+
+.castle-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.castle-pin > canvas,
+.castle-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.castle-still {
+  object-fit: cover;
+}
+.castle-still.hall {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+[data-place="hall"] .castle-still.hall {
+  opacity: 1;
+}
+.castle-pin > canvas {
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+.ready .castle-pin > canvas {
+  opacity: 1;
+}
+
+/* Darkens the sky behind the title and the water behind the buttons, only while they are there. */
+.castle-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(rgb(4 7 16 / 0.72), rgb(4 7 16 / 0.35) 32%, transparent 48%, transparent 74%, rgb(4 7 16 / 0.7));
+  transition: opacity 0.5s;
+}
+.film:not([data-place="lake"]) .castle-shade {
+  opacity: 0;
+}
+
+.castle-top,
+.castle-foot {
+  position: absolute;
+  inset-inline: 0;
+  padding-inline: var(--gutter);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  transition: opacity 0.45s, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.castle-top {
+  top: clamp(4.6rem, 10svh, 7rem);
+  gap: 0.55rem;
+}
+.castle-foot {
+  bottom: clamp(1rem, 3.4svh, 2rem);
+  gap: 0.75rem;
+}
+.film:not([data-place="lake"]) :is(.castle-top, .castle-foot) {
+  opacity: 0;
+  pointer-events: none;
+}
+.film:not([data-place="lake"]) .castle-top {
+  transform: translateY(-2.5rem);
+}
+
+.castle-top .host {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: left;
+  font-size: var(--step--1);
+  line-height: 1.3;
+}
+.castle-top .host .club-logo {
+  width: 3rem;
+  height: 3rem;
+}
+.castle-top .host p {
+  display: grid;
+}
+.castle-top .host span {
+  color: #ddd3bd;
+}
+.castle-top h1 {
+  font-size: clamp(2.6rem, 1.1rem + 5.2vw, 5.4rem);
+  letter-spacing: -0.01em;
+  line-height: 1;
+  color: #ffe9bd;
+  text-shadow: 0 0.1em 0.5em rgb(4 7 16 / 0.9);
+}
+.castle-top .sub,
+.castle-top .when {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.1rem 0.8rem;
+  text-shadow: 0 1px 8px rgb(4 7 16 / 0.9);
+}
+.castle-top .when b {
+  color: var(--accent-hover);
+}
+.castle-foot .cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.castle-hint {
+  font-size: var(--step--1);
+  text-shadow: 0 1px 6px #04070f;
+}
+.castle-hint a {
+  display: inline-block;
+  padding-block: 0.4rem;
+}
+
+/* The three days, one at each stage of the walk ---------------------------------------------- */
+
+.castle-days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.castle-days li {
+  position: absolute;
+  left: var(--gutter);
+  bottom: clamp(1.2rem, 7svh, 4.5rem);
+  width: min(27rem, 100% - 2 * var(--gutter));
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 1.1rem;
+  padding: 1.1rem 1.3rem 1.2rem;
+  border-radius: 0.9rem;
+  background: rgb(6 9 18 / 0.84);
+  opacity: 0;
+  transform: translateY(1.6rem);
+  transition: opacity 0.35s, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.castle-days li.on {
+  opacity: 1;
+  transform: none;
+}
+.castle-days svg {
+  grid-row: span 2;
+  align-self: center;
+  width: 4.2rem;
+  height: 4.2rem;
+  fill: none;
+  stroke: var(--orbit);
+  stroke-width: 1.6;
+  filter: drop-shadow(0 0 6px rgb(120 230 220 / 0.7));
+}
+.castle-days p {
+  align-self: end;
+  color: var(--accent-hover);
+}
+.castle-days b {
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  line-height: 1.05;
+  color: #ffe9bd;
+}
+.castle-days span {
+  grid-column: 1 / -1;
+  margin-top: 0.7rem;
+  line-height: 1.45;
+}
+.still .castle-days {
+  display: none;
+}
+
+/* The four doors ------------------------------------------------------------------------------ */
+
+.castle-doors {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+/* Quiets the glowing floor behind the words. */
+.castle-doors::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 11rem;
+  background: linear-gradient(transparent, rgb(8 5 4 / 0.86) 55%);
+}
+.castle-doors > * {
+  z-index: 1;
+}
+[data-place="hall"]:not([data-room]) .castle-doors {
+  opacity: 1;
+  pointer-events: auto;
+}
+.still .castle-doors {
+  display: none;
+}
+.castle-ask {
+  position: absolute;
+  inset-inline: 0;
+  bottom: clamp(0.8rem, 2.4svh, 2rem);
+  width: min(62rem, 100% - 2 * var(--gutter));
+  margin-inline: auto;
+  text-align: center;
+  line-height: 1.45;
+  text-shadow: 0 0 1.2rem #0a0502, 0 1px 4px #0a0502;
+}
+.castle-ask h2 {
+  font-size: var(--step-1);
+  color: #ffe9bd;
+}
+.castle-doors ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.castle-doors button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+.castle-door-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--house);
+}
+.castle-door-house {
+  font-size: var(--step--1);
+}
+
+/* Tall windows cannot fit all four doors side by side, so they get the grid below instead. */
+@media (min-width: 53.01rem) and (min-aspect-ratio: 5/4) {
+  /* Each button covers its door in the picture; the castle writes --x, --y and --tall. */
+  .castle-doors li {
+    position: absolute;
+    left: var(--x, 50%);
+    top: var(--y, 70%);
+    width: max(11.5rem, calc(var(--tall, 200px) * 0.72));
+    transform: translateX(-50%);
+  }
+  .castle-doors button {
+    position: absolute;
+    inset-inline: 0;
+    bottom: -5.6rem;
+    height: calc(var(--tall, 200px) + 5.6rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+  }
+  .castle-doors button > span {
+    padding-inline: 0.8rem;
+    background: rgb(12 7 5 / 0.84);
+  }
+  .castle-door-name {
+    display: grid;
+    align-content: center;
+    width: 100%;
+    min-height: 4.4rem;
+    padding-top: 0.5rem;
+    border-radius: 0.6rem 0.6rem 0 0;
+    text-wrap: balance;
+  }
+  .castle-door-house {
+    width: 100%;
+    padding-bottom: 0.45rem;
+    border-radius: 0 0 0.6rem 0.6rem;
+  }
+  .castle-doors button:hover > span {
+    background: rgb(40 24 12 / 0.95);
+  }
+}
+@media (max-width: 53rem), not all and (min-aspect-ratio: 5/4) {
+  .castle-doors {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 1rem;
+    padding: 0 var(--gutter) max(1.2rem, env(safe-area-inset-bottom));
+    background: linear-gradient(transparent 38%, rgb(8 5 4 / 0.88) 62%);
+  }
+  .castle-ask {
+    position: static;
+    width: auto;
+  }
+  .castle-ask h2 {
+    font-size: var(--step-1);
+  }
+  .castle-ask p {
+    font-size: var(--step--1);
+  }
+  .castle-doors ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+  .castle-doors button {
+    width: 100%;
+    height: 100%;
+    min-height: 5.4rem;
+    padding: 0.7rem;
+    display: grid;
+    align-content: center;
+    gap: 0.2rem;
+    border-radius: 0.7rem;
+    background: rgb(26 17 12 / 0.92);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--house) 55%, transparent);
+  }
+}
+
+/* A house's room --------------------------------------------------------------------------- */
+
+.castle-room-words {
+  display: grid;
+  gap: 0.7rem;
+  align-content: start;
+}
+.castle-room header {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.castle-room .sigil {
+  flex: none;
+  width: 3.6rem;
+  height: 3rem;
+  color: var(--house);
+  position: static;
+  margin: 0;
+  opacity: 1;
+}
+.castle-room h3 {
+  font-size: clamp(1.3rem, 1.1rem + 0.5vw, 1.6rem);
+  color: var(--house);
+  outline: none;
+}
+.castle-room h4 {
+  margin: 0.2rem 0 -0.45rem;
+  font-family: var(--font-display);
+  font-size: var(--step--1);
+}
+.castle-room-lead {
+  line-height: 1.4;
+}
+.castle-ideas,
+.castle-terms {
+  font-size: var(--step--1);
+}
+.castle-ideas {
+  margin: 0;
+  padding-left: 1.1rem;
+  line-height: 1.45;
+}
+.castle-ideas li::marker {
+  color: var(--house);
+}
+.castle-ideas li + li {
+  margin-top: 0.2rem;
+}
+.castle-room-actions .btn {
+  padding-inline: 1.15rem;
+}
+.castle-room-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.castle-picked {
+  color: var(--house);
+}
+
+.film .castle-room {
+  position: absolute;
+  z-index: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--house) 45%, transparent) transparent;
+  padding: clamp(1.1rem, 2vw, 1.8rem);
+  border-radius: 1rem;
+  background: rgb(11 9 12 / 0.88);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--house) 45%, transparent), 0 2rem 5rem -1rem #000;
+  opacity: 0;
+  transform: translateY(1.4rem);
+  transition: opacity 0.35s, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.film .castle-room.in {
+  opacity: 1;
+  transform: none;
+}
+.film .castle-room-still {
+  display: none;
+}
+.castle-others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.1rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--line);
+}
+.castle-others button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--step--1);
+  color: var(--house);
+  cursor: pointer;
+}
+.castle-others button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.castle-others .sigil {
+  margin: 0;
+  width: 1.7rem;
+  height: 1.4rem;
+}
+@media (min-width: 53.01rem) {
+  .film .castle-room {
+    left: var(--gutter);
+    top: 50%;
+    width: min(29.5rem, 39vw);
+    max-height: calc(100svh - 6.6rem);
+    translate: 0 calc(-50% + 1.9rem);
+  }
+}
+@media (max-width: 53rem) {
+  .film .castle-room {
+    inset: auto 0 0;
+    max-height: 60svh;
+    border-radius: 1.1rem 1.1rem 0 0;
+    padding-bottom: max(1.2rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* Where links to the four houses land: well inside the hall, so a nudge of the wheel stays there. */
+.castle-mark {
+  position: absolute;
+  inset: auto 0 0;
+  height: 117svh;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Without the 3D scene: one picture, then the four rooms as a list. */
+.still .castle-pin {
+  position: static;
+  height: auto;
+  overflow: visible;
+}
+.still .castle-still {
+  height: 100svh;
+}
+.still .castle-pin > canvas {
+  display: none;
+}
+.still .castle-shade {
+  height: 100svh;
+}
+.still .castle-foot {
+  bottom: auto;
+  top: calc(100svh - 7rem);
+}
+.still .castle-rooms {
+  padding: calc(100svh + 4rem) var(--gutter) 4rem;
+  display: grid;
+  gap: clamp(2.5rem, 6vw, 5rem);
+  max-width: 76rem;
+  margin-inline: auto;
+}
+.still .castle-mark {
+  top: 100svh;
+  height: auto;
+}
+.still .castle-room {
+  display: grid;
+  gap: 1.5rem;
+  align-items: center;
+}
+.castle-room-still {
+  width: 100%;
+  border-radius: 0.8rem;
+}
+@media (min-width: 53.01rem) {
+  .still .castle-room {
+    grid-template-columns: 1.25fr 1fr;
+    gap: 3rem;
+  }
+  .still .castle-room:nth-of-type(even) {
+    grid-template-columns: 1fr 1.25fr;
+  }
+  .still .castle-room:nth-of-type(even) .castle-room-still {
+    order: 1;
+  }
+}
+
+/* The track on the registration form -------------------------------------------------------- */
+
+.track-pick {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.track-pick legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+.track-pick > div {
+  display: grid;
+  gap: 0.6rem;
+}
+@media (min-width: 40rem) {
+  .track-pick > div {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.track-pick label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 4.4rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.7rem;
+  cursor: pointer;
+  background: rgb(20 17 24 / 0.94);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--house) 40%, transparent);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.track-pick label:hover {
+  background: color-mix(in oklab, var(--house) 12%, #141118);
+}
+.track-pick input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--house);
+}
+.track-pick label:has(:checked) {
+  background: color-mix(in oklab, var(--house) 20%, #141118);
+  box-shadow: inset 0 0 0 2px var(--house);
+}
+.track-pick label:has(:focus-visible) {
+  outline: 3px solid var(--orbit);
+  outline-offset: 3px;
+}
+.track-pick label > span {
+  display: grid;
+  line-height: 1.25;
+}
+.track-pick label b {
+  color: var(--house);
+}
+.track-pick label small {
+  color: #e8dcc2;
+  font-size: 0.95rem;
+}
+.track-pick .sigil {
+  position: static;
+  margin: 0 0 0 auto;
+  width: 2.6rem;
+  height: 2.2rem;
+  color: var(--house);
+  opacity: 1;
+}
