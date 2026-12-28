@@ -1008,6 +1008,163 @@ html.in-room {
   background: linear-gradient(115deg, #e2b25a, #ffe9ad 30%, #dca548 58%, #f7d582 80%, #cf973c);
 }
 
+/* "Catch the qubit", at the flying field. The atom is drawn behind the page; these are the two places to tap. */
+.hung.catch {
+  text-align: center;
+}
+.catch-tally:is(ol) {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-block: 6px;
+}
+.catch-tally li {
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+}
+.catch-tally li[data-caught] {
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+.hung.catch .btn[aria-disabled] {
+  filter: saturate(0.5) brightness(0.85);
+}
+.film .catch-air {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100lvh;
+  pointer-events: none;
+}
+.film .catch-air:not([data-here]) {
+  visibility: hidden;
+}
+.film .catch-air > img {
+  display: none;
+}
+.catch-place {
+  position: absolute;
+  left: calc(var(--x) * 100%);
+  top: calc(var(--y) * 100%);
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 7rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  /* A swipe that begins on the atom scrolls the page, as anywhere else. */
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (max-aspect-ratio: 5/4) {
+  .film .catch-place {
+    left: calc(var(--ux) * 100%);
+    top: calc(var(--uy) * 100%);
+    width: 6rem;
+    height: 6rem;
+  }
+}
+.catch-place b {
+  grid-area: 1 / 1;
+  margin-top: 6.4rem;
+  min-width: 2.2rem;
+  border-radius: 999px;
+  background: rgb(6 9 18 / 0.86);
+  color: #ffd98a;
+  font: 700 1.35rem/2.2rem var(--font-display);
+}
+.film .catch-air i {
+  display: none;
+}
+/* On the broom: the whole picture steers, except under the menu, which lies above it. */
+.catch-steer {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: pan-y pinch-zoom;
+}
+.catch-ride {
+  position: absolute;
+  inset: auto 0 calc(100lvh - 100svh + 1.4rem);
+  margin-inline: 1.4rem auto;
+  width: fit-content;
+  max-width: calc(100vw - 2.8rem);
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 0.9rem 1.5rem 1rem;
+  border-radius: 1.1rem;
+  background: rgb(6 9 18 / 0.82);
+  color: var(--text);
+  text-align: center;
+  pointer-events: none;
+}
+.catch-ride p {
+  margin: 0;
+}
+.catch-ride .catch-how {
+  font-size: var(--step--1);
+}
+.catch-ride .btn {
+  pointer-events: auto;
+}
+@media (max-aspect-ratio: 5/4) {
+  .catch-ride {
+    margin-inline: auto;
+  }
+}
+.catch-found {
+  position: absolute;
+  left: 50%;
+  top: 15%;
+  translate: -50% 0;
+  color: #ffd98a;
+  font: 700 clamp(4rem, 12vw, 7rem) / 1 var(--font-display);
+  text-shadow: 0 0 0.3em rgb(6 9 18 / 0.9), 0 0 0.12em rgb(6 9 18);
+  pointer-events: none;
+}
+/* The picture version draws its own atom. */
+.still .catch-air {
+  position: relative;
+  width: min(52rem, 100vw - 2 * var(--gutter));
+}
+.still .catch-air > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.8rem;
+}
+.still .catch-air i {
+  grid-area: 1 / 1;
+  width: 4.2rem;
+  height: 4.2rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 5%, #7ff5e4 12%, rgb(127 245 228 / 0.35) 32%, transparent 68%);
+  opacity: 0.85;
+}
+.still .catch-air [data-found="true"] i {
+  background: radial-gradient(circle, #fff 6%, #ffc65a 14%, rgb(255 198 90 / 0.4) 36%, transparent 70%);
+  opacity: 1;
+}
+.still .catch-air [data-found="false"] i {
+  opacity: 0;
+}
+.still .place ol.catch-tally[aria-hidden] {
+  display: flex;
+}
+.still .catch-place b {
+  margin-top: 3.8rem;
+}
+.still .hung:is(.catch, .gold) {
+  margin-inline: auto;
+}
+
 /* The track on the registration form -------------------------------------------------------- */
 
 .track-pick {

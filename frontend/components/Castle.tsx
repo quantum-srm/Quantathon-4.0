@@ -109,7 +109,16 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
     const stops = [...page.querySelectorAll<HTMLElement>("[data-place]:not(.castle)")].flatMap((section): { section: HTMLElement; place: Place; sheet: HTMLElement | null; k: number }[] => {
       const place = section.dataset.place as Place;
       const hung = [...section.querySelectorAll<HTMLElement>(".hung")];
-      return hung.length ? hung.map((sheet, k) => ({ section, place, sheet, k })) : [{ section, place, sheet: null, k: 0 }];
+      // A sheet may hang somewhere else than the rest of its section. The way there takes two stretches of scrolling of its own.
+      let [k, was] = [-1, place];
+      return hung.length
+        ? hung.map((sheet) => {
+            const here = (sheet.dataset.at as Place | undefined) ?? place;
+            k += here === was ? 1 : 3;
+            was = here;
+            return { section, place: here, sheet, k };
+          })
+        : [{ section, place, sheet: null, k: 0 }];
     });
     /** Which stop the page is at. It holds still while a sheet is read, and moves between them. */
     const along = (walkEnds: number): number => {
@@ -372,7 +381,7 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
       }}
     >
       <noscript>
-        <style>{`.castle-gate{display:none}.waiting .castle-pin{visibility:visible}.castle.film .castle-stage{height:auto}.castle-stage .castle-pin{position:static;height:auto;overflow:visible}.castle-stage .castle-room[hidden]{display:grid}.castle-stage .castle-doors{display:none}.castle-stage .castle-words{position:static;opacity:1;transform:none;margin:1rem auto}.castle-stage .castle-rooms{position:static}.castle .place{height:auto}.castle .hung{position:static;opacity:1;margin:1rem auto;background:#d9c39a}`}</style>
+        <style>{`.castle-gate{display:none}.waiting .castle-pin{visibility:visible}.castle.film .castle-stage{height:auto}.castle-stage .castle-pin{position:static;height:auto;overflow:visible}.castle-stage .castle-room[hidden]{display:grid}.castle-stage .castle-doors{display:none}.castle-stage .castle-words{position:static;opacity:1;transform:none;margin:1rem auto}.castle-stage .castle-rooms{position:static}.castle .place{height:auto}.castle .hung{position:static;opacity:1;margin:1rem auto;background:#d9c39a}.castle :is(.catch,.catch-air){display:none}`}</style>
       </noscript>
       <div
         className="castle-pin"

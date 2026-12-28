@@ -117,7 +117,7 @@ export function mountains(renderer: T.WebGLRenderer, small: boolean): { mesh: T.
 /* Trees ----------------------------------------------------------------------------------------- */
 
 /** A spray of spruce, drawn needle by needle on clear glass: the stem runs up the middle, tip at the top. */
-function spray(size: number): T.CanvasTexture {
+export function spray(size: number): T.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = size;
   c.height = size * 2;
@@ -169,7 +169,7 @@ function spray(size: number): T.CanvasTexture {
 }
 
 /** One spruce, a metre tall: a trunk, and boughs that leave it level and droop to their tips. */
-function spruce(tiers: number, each: number, bends: number): T.BufferGeometry {
+export function spruce(tiers: number, each: number, bends: number): T.BufferGeometry {
   const pos: number[] = [];
   const nor: number[] = [];
   const uv: number[] = [];
@@ -219,7 +219,7 @@ function spruce(tiers: number, each: number, bends: number): T.BufferGeometry {
 }
 
 /** Bends the tops of plants in the wind, and keeps small leaves from fading away with distance. */
-const breeze = (bend: string, size: string) => (shader: { vertexShader: string; fragmentShader: string; uniforms: Record<string, T.IUniform> }) => {
+export const breeze = (bend: string, size: string) => (shader: { vertexShader: string; fragmentShader: string; uniforms: Record<string, T.IUniform> }) => {
   shader.uniforms.time = day.time;
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", "#include <common>\nuniform float time;")
@@ -280,7 +280,7 @@ export function forest(land: Land, small: boolean): T.Object3D[] {
 /* Flowers and grass ------------------------------------------------------------------------------ */
 
 /** One open flower, a metre across, facing up: two rounds of cupped petals. */
-function bloom(petals: number): T.BufferGeometry {
+export function bloom(petals: number): T.BufferGeometry {
   const pos: number[] = [];
   const nor: number[] = [];
   const col: number[] = [];

@@ -4,6 +4,10 @@ All of it is CC0 (public domain). Credit is not required and is given as thanks.
 
 Surface textures and furniture: [Poly Haven](https://polyhaven.com). Furniture: book_encyclopedia_set_01, brass_candleholders, brass_goblets, chess_set, fern_02, gallinera_chair, gothic_coffee_table, gothic_statue, horse_statue_01, lantern_chandelier_01, mantel_clock_01, marble_bust_01, potted_plant_02, round_wooden_table_01, seadogs_compass, sofa_02, sofa_03, treasure_chest, vintage_grandfather_clock_01, vintage_pocket_watch, vintage_wooden_drawer_01, wooden_lantern_01.
 
+Grass of the flying field (`turf.webp`): [Grass006](https://ambientcg.com/view?id=Grass006), ambientCG.
+
+Made for this site, with nothing taken from elsewhere: the flying field's towers, stands, banners, orbits, ticket and atom, which are drawn by the code in `frontend/castle/field.ts`, and the picture of it for visitors without the 3D scene (`still-field.webp`), which is a view of that scene.
+
 Paintings: Cleveland Museum of Art, Open Access.
 
 - [Silver Wine Jug, Ham, and Fruit](https://clevelandart.org/art/1960.80), Abraham van Beyeren (Dutch, 1620/21–1690), c. 1660–66

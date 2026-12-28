@@ -152,10 +152,10 @@ export class Film {
     this.renderer.render(this.stage, this.flat);
   }
 
-  /** Compile every material for this film's own target, without blocking where the browser can do that. */
-  prepare(scene: T.Scene, camera: T.Camera): Promise<unknown> {
+  /** Compile every material for this film's own target, without blocking where the browser can do that. `part` limits it to one thing in the scene. */
+  prepare(scene: T.Scene, camera: T.Camera, part?: T.Object3D): Promise<unknown> {
     this.renderer.setRenderTarget(this.scene);
-    const done = this.renderer.compileAsync(scene, camera);
+    const done = part ? this.renderer.compileAsync(part, camera, scene) : this.renderer.compileAsync(scene, camera);
     this.renderer.setRenderTarget(null);
     return done;
   }

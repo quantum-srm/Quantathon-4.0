@@ -1,6 +1,7 @@
 import * as T from "three";
 import { archRise, lancet, Mason, seeded, type Pt } from "./kit";
 import { WATER } from "./day";
+import { BOARD, TICKET, height } from "./headland";
 import { lamp } from "./outside";
 import { balustrade, chandelier, hang, torch } from "./inside";
 import type { Materials } from "./materials";
@@ -10,12 +11,12 @@ import { around, bookcase, type Lamp } from "./rooms";
 /**
  * The rest of the castle: a stair tower, a pier on the lake and a library. Each is where one part of
  * the page is told, a sheet at a time: scrolls up the tower's wall, stone-framed notices along the pier, banners
- * in the library. The words themselves are page content: `world.ts` lays each one exactly over its
+ * in the library. The flying field, out on the lake, is built in `field.ts`. The words themselves are page content: `world.ts` lays each one exactly over its
  * sheet, in the same perspective.
  */
 
-export type Place = "tower" | "pier" | "library" | "hall" | "desk" | "lake";
-/** One sheet: where it hangs, its size on the page in pixels, and whether it is on the end wall. */
+export type Place = "tower" | "pier" | "field" | "library" | "hall" | "desk" | "lake";
+/** One sheet: where it hangs, its size on the page in pixels, whether it is on the end wall, and whether it is the golden ticket. */
 export type Sheet = { place: Place; w: number; h: number; end?: boolean; gold?: boolean };
 export type Spot = { at: T.Vector3; ry: number; w: number; h: number };
 
@@ -36,6 +37,12 @@ export function spots(sheets: Sheet[]): (Spot | null)[] {
     const size = { w: ACROSS, h: (ACROSS * s.h) / s.w };
     // The candles stand on this one, in the middle of the hall.
     if (s.place === "hall") return { at: new T.Vector3(0, 5.6 - size.h / 2, -26), ry: 0, ...size };
+    // The ticket is a big one, and hangs in the air; the other stands on the grass on two posts.
+    if (s.place === "field") {
+      if (s.gold) return { at: TICKET.at.clone(), ry: TICKET.ry, w: TICKET.w, h: (TICKET.w * s.h) / s.w };
+      const high = (BOARD.w * s.h) / s.w;
+      return { at: new T.Vector3(BOARD.x, height(BOARD.x, BOARD.z) + 1 + high / 2, BOARD.z), ry: BOARD.ry, w: BOARD.w, h: high };
+    }
     if (s.place === "tower") {
       const a = n * TOWER.turn;
       const r = TOWER.r - 0.16;
@@ -54,13 +61,12 @@ export function spots(sheets: Sheet[]): (Spot | null)[] {
   });
 }
 
-function sheet(m: Mason, s: Spot, place: Place, gold: boolean) {
+function sheet(m: Mason, s: Spot, place: Place) {
   m.at(s.at.x, s.at.y, s.at.z, s.ry, () => {
     const [x, y] = [s.w / 2, s.h / 2];
     const face = (mat: string, dx = 0, dy = 0) => m.quad(mat, [-x - dx, -y - dy, 0], [x + dx, -y - dy, 0], [x + dx, y + dy, 0], [-x - dx, y + dy, 0], [[0.12, 0.12], [0.88, 0.12], [0.88, 0.88], [0.12, 0.88]]);
     const bar = (mat: string, r: number, wide: number, at: number, z: number) => m.add(mat, new T.CylinderGeometry(r, r, wide, 14).rotateZ(Math.PI / 2), 0, at, z);
-    if (gold) face("ticket");
-    else if (place === "tower") {
+    if (place === "tower") {
       // A scroll let down from its roller, weighted by a second one, and sealed.
       face("parchment", 0.02, 0.06);
       for (const k of [-1, 1]) {
@@ -270,7 +276,7 @@ export function makeWing(materials: Materials, sheets: Sheet[], where: (Spot | n
       if (s.place !== place || !spot) return;
       // On a side wall a sheet hangs on a pier turned to meet you.
       if (place === "library" && !s.end) m.at(spot.at.x, 0, spot.at.z, spot.ry, () => { m.box("trim", spot.w + 0.5, NAVE.spring, 0.5, 0, 0, -0.29); m.box("trim", spot.w + 0.7, 0.3, 0.62, 0, 0, -0.27); });
-      sheet(m, spot, place, s.gold === true);
+      sheet(m, spot, place);
     });
     const g = m.build(materials);
     g.position.x = x;

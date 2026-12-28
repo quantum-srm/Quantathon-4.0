@@ -286,7 +286,6 @@ export async function makeMaterials(sharp: number, small = false): Promise<{ mat
     parchment: new T.MeshBasicMaterial({ map: parchment, color: new T.Color(1.35, 1.15, 0.86) }),
     board: std({ ...wood, color: "#2b2926", roughness: 0.75 }),
     banner: std({ ...velvet, color: "#1b2c5c", emissive: "#16254f", emissiveIntensity: 0.25, roughness: 0.9 }),
-    ticket: new T.MeshBasicMaterial({ map: parchment, color: new T.Color(1.5, 1.0, 0.3) }),
     dark: new T.MeshBasicMaterial({ color: "#030304" }),
     fire: fire(),
     ...quantumMaterials(),

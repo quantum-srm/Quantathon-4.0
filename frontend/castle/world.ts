@@ -1,11 +1,14 @@
 import * as T from "three";
+import type { Field } from "./field";
 import { Film } from "./film";
+import { FACING, FIELD, flight, stand } from "./headland";
 import { DOORS, DOOR, makeInside, type Inside } from "./inside";
 import { makeAtom, makeBroom } from "./broom";
 import { pair } from "./candles";
 import { day, hour, setHour } from "./day";
 import { rest } from "./kit";
 import { makeMaterials, type Materials } from "./materials";
+import { qubit } from "./qubit";
 import { GATE, Lake, makeOutside, makeSky } from "./outside";
 import { makeRoom, type Lamp, type Room } from "./rooms";
 import { makeWing, spots, type Place, type Sheet, type Spot, type Wing } from "./wing";
@@ -111,6 +114,14 @@ export class CastleWorld {
   private sheets: Sheet[] = [];
   private where: (Spot | null)[] = [];
   private wing: Wing | null = null;
+  /** The flying field's own frame, there from the start; what stands on it is fetched on the way. */
+  private meadow = new T.Group();
+  private field: Field | "coming" | null = null;
+  /** True once the field may be seen: it never appears while someone is looking at where it will be. */
+  private grown = false;
+  private wide = false;
+  /** How far into the saddle the visitor is, 0 to 1. */
+  private ridden = 0;
   private flyers: { broom: T.Group; atom: T.Group; rings: T.Object3D[] } | null = null;
   private idle = 0;
   private lit = "";
@@ -165,7 +176,11 @@ export class CastleWorld {
     setHour(this.round, !this.o.small);
     this.sky = makeSky();
     this.lake = new Lake(this.renderer, this.o.small ? 384 : 1024);
-    scene.add(this.sky, this.lake.mesh);
+    this.meadow.position.copy(FIELD);
+    this.meadow.rotation.y = FACING;
+    this.meadow.visible = false;
+    this.meadow.updateMatrixWorld(true);
+    scene.add(this.sky, this.lake.mesh, this.meadow);
     await rest();
     if (this.dead) return;
     this.out = await makeOutside(this.renderer, materials, this.o.small);
@@ -264,7 +279,39 @@ export class CastleWorld {
     return this.wing;
   }
 
+  /** Fetch and raise the flying field, a little at a time. */
+  private async plant() {
+    if (this.field) return;
+    this.field = "coming";
+    try {
+      const { makeField } = await import("./field");
+      const at = (gold: boolean) => this.where[this.sheets.findIndex((s) => s.place === "field" && !s.gold === !gold)] ?? null;
+      const field = await makeField(this.materials, { ticket: at(true), board: at(false) }, this.o.small);
+      if (this.dead) return field.dispose();
+      for (const t of field.textures) {
+        this.renderer.initTexture(t);
+        await rest();
+      }
+      // Compiled out of sight, so that the first look at it does not stop the picture.
+      this.meadow.add(field.group);
+      this.meadow.updateMatrixWorld(true);
+      // One thing at a time: all at once, the graphics card would keep the walk waiting.
+      for (const part of field.group.children) {
+        await this.film.prepare(this.scene, this.camera, part);
+        await rest();
+        if (this.dead) return field.dispose();
+      }
+      if (this.dead) return field.dispose();
+      this.field = field;
+    } catch (error) {
+      // The words can be read without it, so a lost connection costs only the view.
+      console.warn("The flying field could not be fetched", error);
+      window.setTimeout(() => (this.field = null), 8000);
+    }
+  }
+
   private frameOf(place: Place): T.Object3D {
+    if (place === "field") return this.meadow;
     return place === "tower" || place === "pier" || place === "library" ? this.beyond().places[place] : this.inn.group;
   }
 
@@ -279,6 +326,10 @@ export class CastleWorld {
     const upright = aspect < 1.25;
     const up = Math.tan((fov * Math.PI) / 360);
     const away = Math.max(spot.w / (2 * (upright ? Math.min(0.84, 0.5 / aspect) : Math.max(0.27, 0.36 / aspect)) * up * aspect), spot.h / (2 * 0.68 * up));
+    if (s.place === "field") {
+      const at = stand(s.gold === true, spot, away, upright, aspect);
+      return { pos: frame.localToWorld(at.pos), look: frame.localToWorld(at.look), fov };
+    }
     const [sin, cos] = [Math.sin(spot.ry), Math.cos(spot.ry)];
     // On a wide screen the sheet stands to one side, so its surroundings are seen too.
     // On the pier the view turns inwards, to the castle, and a little up at it.
@@ -307,16 +358,19 @@ export class CastleWorld {
     const [from, to] = [placeOf(n), placeOf(n + 1)];
     const inHall = (q: Place) => q === "hall" || q === "desk";
     if (from === to || (inHall(from) && inHall(to) && n >= 0)) return { pos: a.pos.lerp(b.pos, t), look: a.look.lerp(b.look, t), fov: T.MathUtils.lerp(a.fov, b.fov, t), place: t < 0.5 ? from : to, dark: 0 };
+    // The field lies across the lake, under the same sky: you fly there, and nothing fades.
+    const flown = from === "pier" && to === "field";
+    if (flown) return { ...flight(a, b, t), fov: T.MathUtils.lerp(a.fov, b.fov, t) + Math.sin(Math.PI * t) * 6, place: t < 0.5 ? from : to, dark: 0 };
     // Between places the picture fades. Until it has, the camera only moves where there is room to walk:
     // never at a wall. Each move is along the place's own open length.
     const ahead = (o: Pose) => o.look.clone().sub(o.pos).setY(0).normalize();
     if (t < 0.5) {
       const e = ease(t * 2);
-      const move = from === "tower" ? new T.Vector3(0, 0.9, 0) : from === "pier" ? new T.Vector3(0, 4.5, -2) : from === "library" ? new T.Vector3(0, 0, 1.6) : ahead(a).multiplyScalar(2.4);
+      const move = from === "tower" ? new T.Vector3(0, 0.9, 0) : from === "pier" || from === "field" ? new T.Vector3(0, 4.5, -2) : from === "library" ? new T.Vector3(0, 0, 1.6) : ahead(a).multiplyScalar(2.4);
       return { pos: a.pos.addScaledVector(move, e), look: a.look.addScaledVector(move, from === "tower" ? e * 1.6 : e), fov: a.fov, place: from, dark: between(t, 0.22, 0.46) };
     }
     const e = 1 - ease((t - 0.5) * 2);
-    const back = to === "tower" ? new T.Vector3(0, -0.5, 0) : to === "pier" || to === "library" ? new T.Vector3(0, 0, 2.6) : ahead(b).multiplyScalar(-1.6);
+    const back = to === "tower" ? new T.Vector3(0, -0.5, 0) : to === "pier" || to === "field" || to === "library" ? new T.Vector3(0, 0, 2.6) : ahead(b).multiplyScalar(-1.6);
     return { pos: b.pos.addScaledVector(back, e), look: b.look.addScaledVector(back, e), fov: b.fov, place: to, dark: 1 - between(t, 0.52, 0.74) };
   }
 
@@ -328,8 +382,9 @@ export class CastleWorld {
     screen.multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
     return this.sheets.map((s, n) => {
       const spot = this.where[n];
-      const solid = s.place === "hall" && p - 2 - n > 0.97 ? 0 : clamp((1.15 - Math.abs(p - 2 - n)) * 4) * lit;
-      if (!spot || solid === 0 || p < 1.4 || (s.place === "hall" ? place !== "hall" && place !== "desk" : s.place !== place)) return null;
+      // From the board the ticket is too far off to read, so its words are let go sooner.
+      const solid = s.place === "field" ? clamp((0.8 - Math.abs(p - 2 - n)) * 4) * clamp(1 - this.ridden * 8) * lit : s.place === "hall" && p - 2 - n > 0.97 ? 0 : clamp((1.15 - Math.abs(p - 2 - n)) * 4) * lit;
+      if (!spot || solid === 0 || p < 1.4 || (s.place === "hall" ? place !== "hall" && place !== "desk" : s.place !== place && !(s.place === "field" && place === "pier"))) return null;
       const m = this.frameOf(s.place).matrixWorld.clone();
       m.multiply(new T.Matrix4().makeRotationY(spot.ry).setPosition(spot.at));
       const [cx, cy] = [spot.w / 2, spot.h / 2];
@@ -498,7 +553,8 @@ export class CastleWorld {
     const tour = stop > 1 ? this.tour(stop) : null;
     const place = tour?.place ?? "hall";
     const away = place === "tower" || place === "library";
-    const pier = place === "pier";
+    // The pier and the field share the lake and its sky.
+    const pier = place === "pier" || place === "field";
     if (tour && (away || pier || place === "lake")) {
       // No room can be entered from here, so none is left half open.
       this.walk = 0;
@@ -522,6 +578,19 @@ export class CastleWorld {
       pos.copy(tour.pos);
       look.copy(tour.look);
       fov = tour.fov;
+    }
+    // "Catch the qubit" is played from the saddle: the eye leaves the board for the broom, and comes back.
+    const game = this.field && this.field !== "coming" && place === "field" ? this.field : null;
+    const board = this.sheets.findIndex((s) => s.place === "field" && !s.gold) + 2;
+    const playing = game !== null && board > 1 && Math.abs(stop - board) < 0.3;
+    const seat = game?.ride(dt, playing && !still);
+    this.ridden = seat?.k ?? 0;
+    if (seat && seat.k > 0) {
+      const from = look.clone().sub(pos).normalize();
+      const to = seat.look.sub(seat.pos).normalize();
+      pos.lerp(seat.pos, seat.k);
+      look.copy(from.lerp(to, seat.k).normalize().multiplyScalar(10).add(pos));
+      fov = T.MathUtils.lerp(fov, 64, seat.k);
     }
     // Out on the lake the view drifts slowly round the castle and back.
     const drift = pier ? 0 : place === "lake" ? 1 : 1 - between(p, 0.01, 0.09);
@@ -582,12 +651,13 @@ export class CastleWorld {
     camera.position.copy(pos);
     if (!still && !small && !tour) camera.position.y += Math.sin(this.time * 0.7) * 0.02 * (p > 0.5 ? 1 : 12);
     camera.lookAt(look);
+    if (seat) camera.rotateZ(seat.roll * seat.k);
     const free = away ? 0.025 : 0.05 + 0.06 * between(p, 0.8, 1);
     camera.rotateY(-this.lean.x * free);
     camera.rotateX(-this.lean.y * free * 0.6);
     // Window glass stands a finger's breadth before its wall. Seen from across the lake the depth
     // buffer can only tell the two apart if it need not also measure things under the visitor's nose.
-    camera.near = pier ? 0.8 : p < 0.36 ? 4 : 0.12;
+    camera.near = this.ridden > 0 ? 0.3 : pier ? 0.8 : p < 0.36 ? 4 : 0.12;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
 
@@ -601,8 +671,9 @@ export class CastleWorld {
     inn.group.visible = p > 0.5 && !away;
     if (this.wing) {
       this.wing.group.visible = away || pier;
-      for (const [name, g] of Object.entries(this.wing.places)) g.visible = name === place;
+      for (const [name, g] of Object.entries(this.wing.places)) g.visible = name === place || (name === "pier" && place === "field" && this.camera.position.distanceTo(FIELD) > 130);
     }
+    this.look(stop, pier, tour?.dark ?? 0);
     for (const o of inn.group.children) if (!this.rooms.some((r) => r?.group === o)) o.visible = !inRoom;
     // The notice under the candles is gone once the form has come up in front of it.
     const candles = this.sheets.findIndex((s) => s.place === "hall") + 2;
@@ -636,7 +707,7 @@ export class CastleWorld {
       this.moonlight.position.copy(this.moonlight.target.position).add(hour.from);
       this.renderer.shadowMap.needsUpdate = true;
     }
-    this.light(p, w, dt, away || pier ? (place as "tower") : null);
+    this.light(p, w, dt, away || pier ? (place as "tower" | "field") : null);
     if (away) this.lamps[0].light.position.copy(camera.position).y += 0.9;
     inn.live(this.time);
     inn.candles(pair.state, this.time);
@@ -657,21 +728,66 @@ export class CastleWorld {
     day.time.value = this.time;
     this.sky.position.copy(camera.position);
 
+    const { field } = this;
+    if (field && field !== "coming" && this.meadow.visible) {
+      field.live(this.time, dt, still, camera, playing);
+      qubit.show?.(playing);
+    } else qubit.show?.(false);
     if (!isIn && p < 0.6) {
       this.odd = !this.odd;
-      if (this.odd || still) this.lake.reflect(this.renderer, this.scene, camera);
+      if (this.odd || still) {
+        const fine = field && field !== "coming" ? field.fine : [];
+        for (const o of fine) o.visible = false;
+        this.lake.reflect(this.renderer, this.scene, camera);
+        for (const o of fine) o.visible = true;
+      }
     }
     this.film.render(this.scene, camera, { exposure: light, reach, dark: Math.max(this.blink * this.blink, tour?.dark ?? 0), bloom: 0.42, sun: this.moonlight });
     this.o.onFrame({ way: p, doors: p > 0.9 && stop < 1.3 && w < 0.02 ? this.doorsOnScreen() : [null, null, null, null], inRoom: w > 0.9 ? this.shown : null, sheets: this.overlay(stop, place, 1 - (tour?.dark ?? 0)) });
   }
 
+  /** Send for the field when it is near, and let it be seen once it is there. */
+  private look(stop: number, outdoors: boolean, dark: number) {
+    const pier = this.sheets.findIndex((s) => s.place === "pier") + 2;
+    const first = this.sheets.findIndex((s) => s.place === "field") + 2;
+    if (first < 2) return;
+    // From the last scroll in the tower on; the way back from the hall counts too. If it fails, it is tried again a little later.
+    if (!this.field && this.prepared && stop > pier - 1.5 && stop < first + 2.5) void this.plant();
+    const here = this.field !== null && this.field !== "coming";
+    if (here && !this.grown) {
+      const seen = outdoors && dark < 0.98 && new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)).intersectsSphere(new T.Sphere(FIELD, 100));
+      if (!seen) this.grown = true;
+      // It came while someone was looking: a blink, and it is there.
+      else if (this.blink < 0.9) this.blink = 1;
+      else this.grown = true;
+      if (this.grown) this.lit = "";
+    }
+    // From the pier it is behind you, so until you turn round it costs nothing.
+    const off = stop - (first - 1);
+    this.meadow.visible = this.grown && outdoors && off > 0.02;
+    // The shadows are stretched to reach the field as well as the castle, once the pier's own stones are far below.
+    if (this.wide !== (this.meadow.visible && off > 0.2)) {
+      this.wide = !this.wide;
+      const { shadow, target } = this.moonlight;
+      target.position.set(...((this.wide ? [-95, 0, 100] : [30, 10, -10]) as [number, number, number]));
+      target.updateMatrixWorld();
+      Object.assign(shadow.camera, this.wide ? { left: -315, right: 315, top: 190, bottom: -190, near: -100, far: 620 } : { left: -175, right: 175, top: 135, bottom: -120, near: 20, far: 560 });
+      shadow.camera.updateProjectionMatrix();
+      this.cast.set(0, 0, 0);
+      this.since = 1;
+    }
+  }
+
   /** Point the fixed set of lamps at whatever part of the castle the visitor is in. */
-  private light(p: number, w: number, dt: number, wing: "tower" | "pier" | "library" | null) {
+  private light(p: number, w: number, dt: number, wing: "tower" | "pier" | "field" | "library" | null) {
     const inRoom = this.shown !== null && w > 0.27;
     const zone = wing ?? (inRoom ? `room${this.shown}` : p > 0.57 ? "in" : "out");
     if (zone !== this.lit) {
-      const list = wing ? this.beyond().lamps[wing] : inRoom ? this.rooms[this.shown!]!.lamps : zone === "in" ? (this.o.small ? INSIDE : [OUTSIDE[0], ...INSIDE]) : OUTSIDE;
-      const now = this.lit === "" || this.o.still || wing !== null || ["tower", "pier", "library"].includes(this.lit);
+      const field = this.field && this.field !== "coming" ? this.field.lamps : [];
+      const list = wing === "field" ? field : wing ? this.beyond().lamps[wing] : inRoom ? this.rooms[this.shown!]!.lamps : zone === "in" ? (this.o.small ? INSIDE : [OUTSIDE[0], ...INSIDE]) : OUTSIDE;
+      // Between the pier and the field nothing goes dark, so the lamps change over gently.
+      const flown = this.lit === "pier" && zone === "field" || this.lit === "field" && zone === "pier";
+      const now = !flown && (this.lit === "" || this.o.still || wing !== null || ["tower", "pier", "field", "library"].includes(this.lit));
       this.lit = zone;
       this.lamps.forEach((l, i) => {
         l.to = list[i] ?? null;
@@ -696,6 +812,7 @@ export class CastleWorld {
     if (!l.to) return;
     l.light.position.set(...l.to.at);
     if (l.frame === "in") this.inn.group.localToWorld(l.light.position);
+    else if (l.frame === "field") this.meadow.localToWorld(l.light.position);
     else if (l.frame === "tower" || l.frame === "pier" || l.frame === "library") this.beyond().places[l.frame].localToWorld(l.light.position);
     else if (l.frame !== "out") this.rooms[Number(l.frame.slice(4))]!.group.localToWorld(l.light.position);
     l.light.color.set(l.to.colour);
@@ -718,6 +835,7 @@ export class CastleWorld {
     this.scene.traverse((o) => {
       if (o instanceof T.Mesh) o.geometry.dispose();
     });
+    if (this.field && this.field !== "coming") this.field.dispose();
     for (const m of Object.values(this.materials ?? {})) m.dispose();
     for (const t of this.textures) t.dispose();
     this.lake?.dispose();
