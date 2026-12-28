@@ -211,18 +211,22 @@ export type Hung = { x: number; y: number; z: number; ry: number; w: number; h: 
 
 /** Cloth hung from its top edge in soft pleats, its foot cut in scallops. The wind fills it a little. */
 const PLEATS = /* glsl */ `
-vec3 pleat(vec2 at, vec2 size, float own){
+vec3 pleat(vec2 at, vec2 size, float own, float loose){
   float v = -at.y, x = at.x * size.x;
   float gust = .5 + .6 * n3(vec3(own * 2.3, time * .3, 4.));
   float z = (sin(x * 4.4 + own * 3. + sin(v * 2.1 + own) * .5) * .10 + sin(x * 9.7 + own + v * 1.3) * .035) * (.35 + .65 * v);
   z += v * (1.15 - v) * gust * (.22 + .13 * sin(time * 1.5 + own * 4. + x * .7)) * min(1., size.y * .25);
+  // A banner is held only by its pole: gusts lift its foot off the wall and send waves down it.
+  float blow = loose * v * (.22 + 1.1 * smoothstep(.3, .8, n3(vec3(own * 1.7, time * .22, 9.)))) * .8;
+  z += blow * (1.15 + .62 * sin(v * 8.5 - time * 3.1 + own * 6. + x * .9) + .38 * sin(v * 15. - time * 4.7 + own * 2. - x * 1.7));
   float n = max(1., floor(size.x / 1.25 + .5));
-  float y = at.y * (1. - (1. - abs(sin(at.x * 3.14159 * n))) * .45 / size.y);
-  return vec3(at.x + sin(v * 2.6 + own * 5.) * .008 * v, y, z);
+  float y = at.y * (1. - (1. - abs(sin(at.x * 3.14159 * n))) * .45 / size.y * (1. - loose * .6));
+  y += blow * blow * .35 / size.y;
+  return vec3(at.x + sin(v * 2.6 + own * 5.) * .008 * v + blow * .07 * sin(time * 1.3 + own * 3. + v * 3.), y, z);
 }`;
 
 export function drapes(small: boolean, list: Hung[], map: T.Texture): T.InstancedMesh {
-  const g = new T.PlaneGeometry(1, 1, small ? 16 : 34, small ? 6 : 12).translate(0, -0.5, 0);
+  const g = new T.PlaneGeometry(1, 1, small ? 16 : 34, small ? 10 : 22).translate(0, -0.5, 0);
   const material = lucent(
     wool(map),
     0.35,
@@ -230,17 +234,27 @@ export function drapes(small: boolean, list: Hung[], map: T.Texture): T.Instance
     (shader) => {
       shader.uniforms.time = day.time;
       shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", `#include <common>\nattribute vec3 own; uniform float time; varying vec2 vWeave; varying float vFold;${NOISE}${PLEATS}`)
+        .replace("#include <common>", `#include <common>\nattribute vec3 own; uniform float time; varying vec2 vWeave; varying float vFold; varying vec3 vHem;${NOISE}${PLEATS}`)
         .replace("#include <uv_vertex>", "#include <uv_vertex>\nvMapUv = vec2((vMapUv.x * .98 + .01 + own.x) * .25, own.z > .5 ? vMapUv.y * .245 : .25 + vMapUv.y * .75);")
         .replace(
           "#include <beginnormal_vertex>",
           `vec2 size = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
-          vec3 c0 = pleat(position.xy, size, own.y), cx = pleat(position.xy + vec2(.012, 0.), size, own.y), cy = pleat(position.xy + vec2(0., .02), size, own.y);
+          float loose = 1. - own.z;
+          vec3 c0 = pleat(position.xy, size, own.y, loose), cx = pleat(position.xy + vec2(.012, 0.), size, own.y, loose), cy = pleat(position.xy + vec2(0., .02), size, own.y, loose);
+          vHem = vec3(position.x * size.x, (1. + position.y) * size.y + own.z * 9., own.y);
           vec3 objectNormal = normalize(cross(cx - c0, cy - c0));
           vWeave = position.xy * size; vFold = clamp(.5 - c0.z * 4.5, 0., 1.);`,
         )
         .replace("#include <begin_vertex>", "vec3 transformed = c0;");
       woven(shader);
+      // The foot of a banner has frayed, and split here and there along the weave.
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vHem;")
+        .replace("#include <map_fragment>", `if (vHem.y < 1.6) {
+          float strip = floor(vHem.x * 3.1), mid = abs(fract(vHem.x * 3.1) - .5);
+          if (vHem.y < .05 + .3 * n3(vec3(vHem.x * 5., vHem.z * 9., 1.)) + .1 * n3(vec3(vHem.x * 60., vHem.z, 2.))) discard;
+          if (h31(vec3(strip, vHem.z * 7., 3.)) > .7 && mid < .13 * (1. - vHem.y / 1.5)) discard; }
+          #include <map_fragment>`);
     },
     "drape",
   );

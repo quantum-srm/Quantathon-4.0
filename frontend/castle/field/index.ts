@@ -61,7 +61,7 @@ export async function makeField(materials: Materials, spots: { ticket: Spot | nu
   const group = new T.Group();
   const m = new Mason();
 
-  const made = { ...noticeMaterials(small), oak: timber(scans, "#e2d8c6"), oakDark: timber(scans, "#a2978a"), block: stone(scans, small), coal: airy(new T.MeshBasicMaterial({ color: new T.Color(2.6, 0.5, 0.08) })) };
+  const made = { ...noticeMaterials(small), oak: timber(scans, "#fbf0dc"), oakDark: timber(scans, "#c0b4a4"), block: stone(scans, small), coal: airy(new T.MeshBasicMaterial({ color: new T.Color(2.6, 0.5, 0.08) })) };
   const metal = (made as Record<string, T.Material>).bronze;
   const flags = banners(small, m);
   group.add(flags.mesh);
@@ -74,7 +74,7 @@ export async function makeField(materials: Materials, spots: { ticket: Spot | nu
 
   const hung: Hung[] = [];
   for (const t of TOWERS) {
-    tower(m, t, hung);
+    tower(m, t, hung, small);
     await rest();
   }
   await stands(m, hung);

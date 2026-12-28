@@ -53,7 +53,12 @@ export function timber(s: Scans, color: string): T.Material {
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <map_fragment>", `#include <map_fragment>
         float broad = n3(vAt * .22), runs = n3(vec3(vAt.x * 2.6, vAt.y * .16, vAt.z * 2.6)), foot = 1. - smoothstep(0., 2.6, vAt.y + 30. - broad * 2.);
-        diffuseColor.rgb *= .55 + broad * .6 + runs * .45;
+        diffuseColor.rgb *= .62 + broad * .6 + runs * .45;
+        // Every board has weathered in its own way: some gone silver, some still brown. Long splits follow the grain.
+        float own = n3(vec3(vMapUv.x * 2.3, vMapUv.y * .12, 5.));
+        diffuseColor.rgb = mix(diffuseColor.rgb * vec3(.86,.68,.5), vec3(dot(diffuseColor.rgb, vec3(.33))) * vec3(1.16,1.13,1.06), smoothstep(.3, .65, own));
+        float along = n3(vec3(vMapUv.x * 46., vMapUv.y * 1.5, 2.)), close = 1. - smoothstep(18., 60., length(vViewPosition));
+        diffuseColor.rgb *= 1. - .72 * close * smoothstep(.76, .84, along);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.72,.95,.55), foot * .75);
         float wet = smoothstep(.62, .85, runs) * .5 + foot * .3;
         diffuseColor.rgb *= 1. - wet * .45;`)
