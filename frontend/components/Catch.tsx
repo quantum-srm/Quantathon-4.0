@@ -9,10 +9,12 @@ const SETTLED = 1500;
 const WAITS = 8000;
 const LEFT = ["ArrowLeft", "a", "A"];
 const RIGHT = ["ArrowRight", "d", "D"];
+const UP = ["ArrowUp", "w", "W"];
+const DOWN = ["ArrowDown", "s", "S"];
 
 /**
  * "Catch the qubit". In the 3D scene you take the broom and fly a lap of the field, steering through
- * either of the two places the atom is in; the field draws it all. With reduced motion, or in the
+ * either of the two places the atom is in; the field draws it all. Or you fly wherever you like. With reduced motion, or in the
  * picture version, nobody flies: you tap either place instead, or press the button on the board.
  * Nothing here holds a scroll: scrolling away at any moment ends the ride.
  */
@@ -22,9 +24,12 @@ export function Catch() {
   const [here, setHere] = useState(true);
   const [canFly, setCanFly] = useState(false);
   const [riding, setRiding] = useState(false);
+  /** Off the course and going where they please: no game, only the flight. */
+  const [roam, setRoam] = useState(false);
   const [missed, setMissed] = useState(false);
   const seen = useRef(here);
   const start = useRef<HTMLButtonElement>(null);
+  const away = useRef<HTMLButtonElement>(null);
   const land = useRef<HTMLButtonElement>(null);
 
   const next = () => move({ do: "next" });
@@ -51,11 +56,12 @@ export function Catch() {
       setMissed(true);
       next();
     };
-    return () => void Object.assign(qubit, { show: null, pass: null, now: START, riding: false, lean: 0 });
+    return () => void Object.assign(qubit, { show: null, pass: null, now: START, riding: false, roam: false, lean: 0, lift: 0 });
   }, []);
 
   useEffect(() => {
     if (game.is === "won") {
+      if (roam) return;
       // One look at the lit ticket from the air, and down again.
       const down = window.setTimeout(() => setRiding(false), 1600);
       return () => window.clearTimeout(down);
@@ -65,38 +71,50 @@ export function Catch() {
     if (game.is === "both" && (!here || calm || riding)) return;
     const wait = window.setTimeout(next, game.is === "settled" ? SETTLED : WAITS);
     return () => window.clearTimeout(wait);
-  }, [game, here, riding]);
+  }, [game, here, riding, roam]);
 
-  // The ride: arrow keys or A and D, a mouse anywhere over the page, or a finger on either side.
+  // The ride: arrow keys or A and D, a mouse anywhere over the page, or a finger on either side. Off the course, up and down count too.
   useEffect(() => {
     if (!riding) return;
-    Object.assign(qubit, { riding: true, lean: 0 });
+    Object.assign(qubit, { riding: true, roam, lean: 0, lift: 0 });
     const held = new Set<number>();
+    const rise = new Set<number>();
     land.current?.focus({ preventScroll: true });
-    const back = start.current;
+    const back = roam ? away.current : start.current;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") return setRiding(false);
       const side = LEFT.includes(e.key) ? -1 : RIGHT.includes(e.key) ? 1 : 0;
-      if (!side || e.ctrlKey || e.metaKey || e.altKey) return;
+      const up = !roam ? 0 : UP.includes(e.key) ? 1 : DOWN.includes(e.key) ? -1 : 0;
+      if ((!side && !up) || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
-      if (e.type === "keydown") held.add(side);
-      else held.delete(side);
+      const keys = up ? rise : held;
+      if (e.type === "keydown") keys.add(up || side);
+      else keys.delete(up || side);
+      if (roam) {
+        // Let go, and it flies level and straight on.
+        const sum = (of: Set<number>) => [...of].reduce((a, b) => a + b, 0) * 0.8;
+        [qubit.lean, qubit.lift] = [sum(held), sum(rise)];
+        return;
+      }
       // A side once chosen is kept, so one press is enough.
       if (held.size === 1) qubit.lean = [...held][0];
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKey);
     return () => {
-      Object.assign(qubit, { riding: false, lean: 0 });
+      Object.assign(qubit, { riding: false, lean: 0, lift: 0 });
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKey);
       if (seen.current && document.activeElement === document.body) back?.focus({ preventScroll: true });
     };
-  }, [riding]);
+  }, [riding, roam]);
 
   const steer = (e: PointerEvent) => {
     const x = (e.clientX / window.innerWidth) * 2 - 1;
     qubit.lean = Math.max(-1, Math.min(1, x * (e.pointerType === "mouse" ? 1.8 : 3)));
+    if (!roam) return;
+    const y = 1 - (e.clientY / window.innerHeight) * 2;
+    qubit.lift = Math.max(-1, Math.min(1, y * 1.6));
   };
   const won = game.is === "won";
   const pair = game.pair % PAIRS.wide.length;
@@ -122,12 +140,12 @@ export function Catch() {
         <img src="/castle/still-field.webp" alt="" width={1600} height={900} loading="lazy" />
         {riding && (
           <>
-            <div className="catch-steer" onPointerMove={steer} onPointerDown={steer} />
-            {game.is === "settled" && <b className="catch-found" aria-hidden="true">{game.found}</b>}
+            <div className="catch-steer" data-roam={roam || undefined} onPointerMove={steer} onPointerDown={steer} />
+            {!roam && game.is === "settled" && <b className="catch-found" aria-hidden="true">{game.found}</b>}
             <div className="catch-ride">
-              {tally}
-              <p role="status">{won ? "Five caught. The golden ticket is alight." : said}</p>
-              <p className="catch-how">Steer with the mouse, a finger or the arrow keys</p>
+              {!roam && tally}
+              <p role="status">{roam ? "The sky is yours." : won ? "Five caught. The golden ticket is alight." : said}</p>
+              <p className="catch-how">{roam ? "Point where you want to go, or use the arrow keys" : "Steer with the mouse, a finger or the arrow keys"}</p>
               <button type="button" className="btn ghost" ref={land} onClick={() => setRiding(false)}>
                 Land
               </button>
@@ -175,12 +193,27 @@ export function Catch() {
           aria-disabled={(!canFly && game.is === "settled") || undefined}
           onClick={() => {
             if (won) move({ do: "again" });
-            if (canFly) setRiding(true);
-            else if (!won) measure();
+            if (canFly) {
+              setRoam(false);
+              setRiding(true);
+            } else if (!won) measure();
           }}
         >
           {won ? "Play again" : canFly ? "Take the broom" : "Catch it"}
         </button>
+        {/* Always there, so that the stone is cut tall enough for it before anyone can fly. */}
+          <button
+            type="button"
+            className="btn ghost"
+            data-off={!canFly || undefined}
+            ref={away}
+            onClick={() => {
+              setRoam(true);
+              setRiding(true);
+            }}
+          >
+            Fly freely
+          </button>
         <p className="hung-note" role={riding ? undefined : "status"}>
           {said}
         </p>

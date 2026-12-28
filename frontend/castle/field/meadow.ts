@@ -1,85 +1,16 @@
 import * as T from "three";
-import { airy, day, lucent } from "./day";
-import { OVAL, beyond, height, inland, oval } from "./headland";
-import { rest, seeded } from "./kit";
-import { bloom, breeze, spray, spruce } from "./nature";
-import { NOISE } from "./noise";
+import { airy, day, lucent } from "../day";
+import { OVAL, beyond, height, inland, oval, steep } from "../headland";
+import { rest, seeded } from "../kit";
+import { bloom, breeze, spray, spruce } from "../nature";
+import { NOISE } from "../noise";
+import { TURF_COLOUR, makeGround } from "./ground";
+import type { Scans } from "./surfaces";
 
-/** The ground of the flying field: mown turf, the rough round it, reeds at the water and trees behind. */
-
-/**
- * The colour of the grass at a point, shared by the ground and by every blade that grows from it, so
- * the two cannot be told apart where the blades thin out. `wild` is 0 on the oval and 1 in the rough.
- */
-const TURF_COLOUR = /* glsl */ `
-float wildAt(vec2 p){ return smoothstep(.992, 1.012, length(p / vec2(${OVAL.x}., ${OVAL.z}.)) + (n3(vec3(p * .8, 2.)) - .5) * .012); }
-vec3 turf(vec2 p, float wild){
-  float broad = n3(vec3(p * .055, 4.)), patchy = n3(vec3(p * .33, 8.)), fine = n3(vec3(p * 1.7, 1.));
-  // The mower goes up and comes back: leaves laid away from you shine, leaves laid towards you do not.
-  float row = (p.x + p.y * .12) / 3.4;
-  float laid = smoothstep(-.12, .12, sin(row * 3.14159)) * 2. - 1.;
-  vec3 mown = mix(vec3(.088,.158,.030), vec3(.138,.190,.040), broad * .65 + patchy * .35) * (1. + laid * .13) * (.88 + fine * .24);
-  vec3 rough = mix(vec3(.078,.152,.030), vec3(.172,.196,.056), smoothstep(.35, .85, patchy * .5 + broad * .6)) * (.75 + fine * .5);
-  return mix(mown, rough, wild);
-}`;
+/** What grows on the island: mown grass, the rough round it, flowers, reeds at the water and spruces. The ground itself is in `ground.ts`. */
 
 /** Gusts cross the field as waves, so neighbouring blades bend together. */
 const GUST = /* glsl */ `float gustAt(vec2 p){ return n3(vec3(p * .09 - time * vec2(.62, .30), time * .12)) * 1.5 - .35 + .22 * sin(time * 2.3 + p.x * .9 + p.y * .6); }`;
-
-async function ground(map: T.Texture, small: boolean): Promise<T.Mesh> {
-  const [w, d, nx, nz] = [210, 170, small ? 105 : 168, small ? 85 : 136];
-  const g = new T.PlaneGeometry(w, d, nx, nz).rotateX(-Math.PI / 2);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    if (i % 1500 === 0) await rest();
-    p.setY(i, height(p.getX(i), p.getZ(i)));
-  }
-  await rest();
-  g.computeVertexNormals();
-  await rest();
-  map.wrapS = map.wrapT = T.RepeatWrapping;
-  map.colorSpace = T.SRGBColorSpace;
-  const material = new T.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.2 });
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.turfMap = { value: map };
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vAt;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvAt = position;");
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vAt; uniform sampler2D turfMap;${NOISE}${TURF_COLOUR}`)
-      .replace(
-        "#include <map_fragment>",
-        `float wild = wildAt(vAt.xz);
-        // Two sizes of the same photograph, turned against each other, so no tile can be made out.
-        vec3 near3 = texture2D(turfMap, vAt.xz * .43).rgb, wide3 = texture2D(turfMap, vec2(vAt.z * .8 - vAt.x * .6, vAt.x * .8 + vAt.z * .6) * .117).rgb;
-        float leafy = dot(near3, vec3(.3,.6,.1)) * .62 + dot(wide3, vec3(.3,.6,.1)) * .38;
-        vec3 c = turf(vAt.xz, wild) * (.45 + leafy * 3.6);
-        // Lines of chalk, worn thin in places: the edge and the ring in the middle.
-        float rim = abs(length(vAt.xz / vec2(${OVAL.x}., ${OVAL.z}.)) - .965) * ${OVAL.z}., mid = length(vAt.xz);
-        float line = min(rim, abs(mid - 6.));
-        float soft = max(.02, fwidth(line)); // Far off, a line thinner than a pixel only pales it.
-        c = mix(c, vec3(.62,.63,.56), (1. - smoothstep(.09, .09 + soft, line)) * min(1., .18 / soft) * (.45 + .5 * n3(vec3(vAt.xz * 2.3, 7.))));
-        // Under tall grass there is shade.
-        c *= mix(1., .74, wild);
-        // Earth and small stones where the lake laps, dark while it is wet.
-        float damp = vAt.y + (n3(vec3(vAt.xz * 1.1, 3.)) - .5) * .35;
-        vec3 earth = mix(vec3(.085,.066,.045), vec3(.17,.145,.115), n3(vec3(vAt.xz * 5., 6.))) * (.7 + .6 * n3(vec3(vAt.xz * 17., 2.)));
-        c = mix(earth, c, smoothstep(.28, .72, damp));
-        c *= mix(.42, 1., smoothstep(.02, .3, damp));
-        diffuseColor.rgb = c;`,
-      )
-      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(.45, 1., smoothstep(.02, .3, damp));")
-      .replace(
-        "#include <normal_fragment_maps>",
-        `float close = 1. - smoothstep(12., 60., length(vViewPosition));
-        vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); float lift = n3(vec3(vAt.xz * 1.3, 5.)) * .05; // Only broad rolls: under a low sun any steeper bump turns into a dark speck.
-        vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1);
-        normal = normalize(abs(det) * normal - sign(det) * (dFdx(lift) * r1 + dFdy(lift) * r2) * close);`,
-      );
-  };
-  material.customProgramCacheKey = () => "turf";
-  const mesh = new T.Mesh(g, airy(material));
-  mesh.receiveShadow = true;
-  return mesh;
-}
 
 type Blade = { x: number; z: number; tall: number; wide: number; lean: number; turn: number; ear?: number };
 
@@ -166,9 +97,9 @@ const many = (g: T.BufferGeometry, m: T.Material, at: T.Matrix4[]) => {
 };
 
 /** `clear` are places where nothing tall may grow: posts and stones stand there. */
-export async function makeMeadow(map: T.Texture, small: boolean, clear: { x: number; z: number; r: number }[]): Promise<{ group: T.Group; fine: T.Object3D[] }> {
+export async function makeMeadow(map: T.Texture, scans: Scans, small: boolean, clear: { x: number; z: number; r: number }[]): Promise<{ group: T.Group; fine: T.Object3D[] }> {
   const group = new T.Group();
-  const land = await ground(map, small);
+  const land = await makeGround(map, scans, small);
   group.add(land);
   await rest();
   const r = seeded(77);
@@ -203,10 +134,10 @@ export async function makeMeadow(map: T.Texture, small: boolean, clear: { x: num
       if (bed > 0.25 && r() < 0.34) reeds.push(set(x, Math.min(0, height(x, z)) - 0.05, z, r() * 6.283, 0.85 + r() * 0.35, 0.7 + r() * 0.6, (r() - 0.5) * 0.12));
       continue;
     }
-    if (o < 1.004 || !free(x, z)) continue;
+    if (o < 1.004 || !free(x, z) || steep(x, z) > 0.62) continue;
     // Nothing grows in the dark under the stands.
     const out = beyond(x, z);
-    if (out > 4.6 && out < 18 && !(z > 0 && Math.abs(x) < 19)) continue;
+    if (out > 4.6 && out < 18.6 && !(z > 0 && Math.abs(x) < 19)) continue;
     const grown = Math.min(1, (o - 1) * 9) * Math.min(1, d / 3);
     if (r() < 0.62) tall.push(set(x, height(x, z) - 0.03, z, r() * 6.283, 0.85 + r() * 0.5, (0.45 + 0.75 * grown) * (0.75 + r() * 0.5)));
     else if (r() < 0.16 && grown > 0.3) flowers.push(set(x, height(x, z) + 0.34 + r() * 0.2, z, r() * 6.283, 0.075 + r() * 0.05, 0.09, (r() - 0.5) * 1.1));
@@ -226,12 +157,13 @@ export async function makeMeadow(map: T.Texture, small: boolean, clear: { x: num
 
   // Spruces round the shore, outside the stands, in clumps, with young ones at their feet.
   const trees: T.Matrix4[] = [];
-  for (let i = 0; i < 9000 && trees.length < (small ? 60 : 130); i++) {
+  for (let i = 0; i < 14000 && trees.length < (small ? 90 : 300); i++) {
     if (i % 700 === 0) await rest();
-    const [x, z] = [-90 + r() * 180, -70 + r() * 140];
-    if (inland(x, z) < 3 || beyond(x, z) < 21) continue;
+    const [x, z] = [-150 + r() * 290, -98 + r() * 170];
+    // Up to the tree line, wherever a root can hold.
+    if (inland(x, z) < 6 || beyond(x, z) < 22 || steep(x, z) > 1.05 || height(x, z) > 40 + r() * 12) continue;
     // The way in is kept open, and so is the castle behind the far stands.
-    if ((z > 0 && Math.abs(x) < 30) || (z < 0 && Math.abs(x) < 34 && r() < 0.85)) continue;
+    if ((z > 0 && Math.abs(x) < 30) || (z < 0 && Math.abs(x) < 34)) continue;
     if (Math.sin(x * 0.21) + Math.cos(z * 0.17) + r() * 0.9 < 0.35) continue;
     if (trees.some((t) => Math.hypot(t.elements[12] - x, t.elements[14] - z) < 1.7)) continue;
     const s = r() < 0.3 ? 2 + r() * 2 : 5.5 + r() * r() * 9;

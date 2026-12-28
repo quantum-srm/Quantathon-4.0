@@ -1,12 +1,16 @@
 import * as T from "three";
 import type { Field } from "./field";
 import { Film } from "./film";
-import { FACING, FIELD, flight, stand } from "./headland";
+import { FACING, FIELD, TURF, flight, stand } from "./headland";
 import { DOORS, DOOR, makeInside, type Inside } from "./inside";
 import { makeAtom, makeBroom } from "./broom";
 import { pair } from "./candles";
 import { day, hour, setHour } from "./day";
 import { rest } from "./kit";
+import { Gaze } from "./gaze";
+import { NearShadow, cascades } from "./shadows";
+import { SkyLight } from "./skylight";
+import { cutStone } from "./notice";
 import { makeMaterials, type Materials } from "./materials";
 import { qubit } from "./qubit";
 import { GATE, Lake, makeOutside, makeSky } from "./outside";
@@ -104,6 +108,13 @@ export class CastleWorld {
   private rooms: (Room | undefined)[] = [];
   private moonlight = new T.DirectionalLight("#bccdff", 5);
   private fill = new T.HemisphereLight("#5b7bb4", "#2a2620", 2.4);
+  /** The fine shadows near the visitor. A phone makes do with the wide ones. */
+  private near: NearShadow | null = null;
+  private skylight!: SkyLight;
+  /** The cracks of the old stones. */
+  private worn: T.WebGLRenderTarget | null = null;
+  private lamplit!: T.Texture;
+  readonly gaze = new Gaze();
   private lamps: { light: T.PointLight; from: Lamp | null; to: Lamp | null; frame: string; swap: number }[];
   /** The door a phone is showing, and how the camera stands before it. */
   private facing = 0;
@@ -159,6 +170,8 @@ export class CastleWorld {
     renderer.shadowMap.autoUpdate = false;
     // Reduced motion keeps the one hour the still pictures were taken at.
     this.round = o.still ? 0 : Math.random();
+    cascades();
+    if (!o.small) this.near = new NearShadow(4096);
     this.film = new Film(renderer, !o.small, o.small ? 2 : 4);
     // Every lamp is paid for by every point on the screen, so a phone gets fewer.
     this.lamps = Array.from({ length: o.small ? 5 : LAMPS }, () => ({ light: new T.PointLight("#fff", 0, 10, 1.8), from: null, to: null, frame: "", swap: 1 }));
@@ -175,6 +188,7 @@ export class CastleWorld {
     const { scene } = this;
     setHour(this.round, !this.o.small);
     this.sky = makeSky();
+    this.skylight = new SkyLight(this.renderer, this.sky, this.o.small ? 64 : 128);
     this.lake = new Lake(this.renderer, this.o.small ? 384 : 1024);
     this.meadow.position.copy(FIELD);
     this.meadow.rotation.y = FACING;
@@ -206,7 +220,10 @@ export class CastleWorld {
     // Wide enough an edge to look like the sun's own, not a cut-out.
     sun.shadow.radius = this.o.small ? 1.6 : 3.2;
     sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.autoUpdate = false;
+    // The sun has to come first: the shader takes the second light's map for the first one's (`shadows.ts`).
     scene.add(sun, sun.target, this.fill, ...this.lamps.map((l) => l.light));
+    if (this.near) scene.add(this.near.light, this.near.light.target);
 
     // A few warm lights in a dark room, for gilt, lead and polished leather to reflect.
     const around = new T.Scene();
@@ -220,7 +237,7 @@ export class CastleWorld {
     const env = maker.fromScene(around, 0.05).texture;
     maker.dispose();
     this.textures.push(env);
-    scene.environment = env;
+    scene.environment = this.lamplit = env;
     scene.environmentIntensity = 0.3;
 
     const v = (s: Stop, p: number[]) => {
@@ -270,7 +287,8 @@ export class CastleWorld {
   /** The tower, the pier and the library, built the first time they are needed. */
   private beyond(): Wing {
     if (!this.wing) {
-      this.wing = makeWing(this.materials, this.sheets, this.where);
+      this.worn = cutStone(this.renderer, this.o.small);
+      this.wing = makeWing(this.materials, this.sheets, this.where, this.o.small);
       this.wing.group.visible = false;
       this.scene.add(this.wing.group);
       const n = this.sheets.findIndex((s) => s.place === "hall");
@@ -440,6 +458,12 @@ export class CastleWorld {
     this.point.set(x, y);
   }
 
+  /** Turn the visitor's head, by a share of the picture's width and height; `null` lets go. */
+  lookAbout(by: { x: number; y: number } | null) {
+    if (by) this.gaze.drag(by.x, by.y);
+    else this.gaze.drop();
+  }
+
   /** Walk into a house's room, or back out to the hall with null. */
   enter(house: number | null, beside = true) {
     if (house !== null) this.beside = beside;
@@ -519,8 +543,8 @@ export class CastleWorld {
 
   private settled(): boolean {
     const quiet = Math.abs(this.target - this.now) < 0.0005 && this.blink === 0 && this.walk === (this.house === null ? 0 : 1) && this.lamps[0].swap === 1 && this.now > 1.2;
-    if (!quiet) this.idle = 0;
-    return quiet;
+    if (!quiet || this.gaze.busy) this.idle = 0;
+    return quiet && !this.gaze.busy;
   }
 
   /** Draw fewer pixels when frames come late, and more again when there is time to spare. */
@@ -633,6 +657,13 @@ export class CastleWorld {
       reach = T.MathUtils.lerp(reach, 0.5, w);
     }
 
+    // Once nothing moves, the view drifts round what it rests on. The lake has a drift of its own.
+    const { gaze } = this;
+    const flying = (seat?.k ?? 0) > 0;
+    gaze.reach = place === "field" && stop > 1 ? Math.PI : pier || p < 0.6 ? 1.3 : 0.75;
+    gaze.step(dt, Math.abs(this.target - this.now) > 0.0015 || flying || this.blink > 0 || (this.walk > 0 && this.walk < 1), !still && drift === 0 && place !== "desk" && !playing);
+    if (!flying) gaze.sway(pos, look, place === "field" ? 0.13 : 0.075, p > 0.6 && !pier ? 0.8 : 2.4);
+
     // Tall screens see less to the sides, so they are given a wider lens.
     const tall = Math.max(0, 1.25 - camera.aspect);
     camera.fov = Math.min(80, fov * (1 + tall * 0.42 * (1 - before) * (tour && place !== "desk" ? 0 : 1) * between(p, 0.02, 0.3)));
@@ -651,6 +682,7 @@ export class CastleWorld {
     camera.position.copy(pos);
     if (!still && !small && !tour) camera.position.y += Math.sin(this.time * 0.7) * 0.02 * (p > 0.5 ? 1 : 12);
     camera.lookAt(look);
+    if (!flying) gaze.turn(camera);
     if (seat) camera.rotateZ(seat.roll * seat.k);
     const free = away ? 0.025 : 0.05 + 0.06 * between(p, 0.8, 1);
     camera.rotateY(-this.lean.x * free);
@@ -693,19 +725,29 @@ export class CastleWorld {
 
     this.moonlight.intensity = hour.power * (1 - indoors);
     this.moonlight.color.copy(hour.key);
+    // Out of doors the sky itself is the lamp behind every reflection; the change comes in the dark of the gate.
+    this.scene.environment = indoors < 0.5 ? this.skylight.now() : this.lamplit;
+    this.scene.environmentIntensity = (indoors < 0.5 ? 0.8 : 0.3) * Math.min(1, Math.abs(indoors - 0.5) * 4);
     // Close under the walls the eye opens up to the shade.
-    this.fill.intensity = T.MathUtils.lerp(hour.fill * (1 + 0.9 * between(p, 0.38, 0.56)), 1.6, indoors);
+    this.fill.intensity = T.MathUtils.lerp(hour.fill * 0.95 * (1 + 0.9 * between(p, 0.38, 0.56)), 1.6, indoors);
     this.fill.color.copy(hour.sky).lerp(INDOORS.sky, indoors);
     this.fill.groundColor.copy(hour.earth).lerp(INDOORS.earth, indoors);
     // With beams worked out through the air there is less mist to paint on the surfaces themselves.
     day.airThick.value.set(1 - indoors, hour.mist * (1 - indoors) * (small ? 1 : 0.4));
     (this.materials.glass as T.MeshBasicMaterial).color.copy(GLASS).multiplyScalar(T.MathUtils.lerp(hour.glass, 1, indoors));
     this.since += dt;
+    let turned = false;
     if (!isIn && this.since > 0.09 && this.cast.angleTo(hour.from) > (small ? 0.02 : 0.004)) {
       this.since = 0;
       this.cast.copy(hour.from);
       this.moonlight.position.copy(this.moonlight.target.position).add(hour.from);
-      this.renderer.shadowMap.needsUpdate = true;
+      this.moonlight.shadow.needsUpdate = this.renderer.shadowMap.needsUpdate = true;
+      turned = true;
+    }
+    if (!isIn && this.near) {
+      const onField = this.meadow.visible && camera.position.distanceTo(FIELD) < 190;
+      const middle = onField ? this.meadow.localToWorld(new T.Vector3(0, TURF + 8, 0)) : p < 0.4 ? new T.Vector3(0, 0, 14) : camera.position.clone().addScaledVector(camera.getWorldDirection(new T.Vector3()).setY(0), 26);
+      if (this.near.follow(middle, onField ? 84 : p < 0.4 ? 78 : 40, hour.from, turned)) this.renderer.shadowMap.needsUpdate = true;
     }
     this.light(p, w, dt, away || pier ? (place as "tower" | "field") : null);
     if (away) this.lamps[0].light.position.copy(camera.position).y += 0.9;
@@ -732,6 +774,11 @@ export class CastleWorld {
     if (field && field !== "coming" && this.meadow.visible) {
       field.live(this.time, dt, still, camera, playing);
       qubit.show?.(playing);
+      const wet = field.skim();
+      if (wet && !still) {
+        const at = this.meadow.localToWorld(wet.clone());
+        this.lake.touch(at.x, at.z, this.time, 1);
+      }
     } else qubit.show?.(false);
     if (!isIn && p < 0.6) {
       this.odd = !this.odd;
@@ -742,7 +789,7 @@ export class CastleWorld {
         for (const o of fine) o.visible = true;
       }
     }
-    this.film.render(this.scene, camera, { exposure: light, reach, dark: Math.max(this.blink * this.blink, tour?.dark ?? 0), bloom: 0.42, sun: this.moonlight });
+    this.film.render(this.scene, camera, { exposure: light, reach, dark: Math.max(this.blink * this.blink, tour?.dark ?? 0), bloom: 0.42, sun: this.moonlight, near: this.near?.light, ...(this.meadow.visible && field && field !== "coming" ? { isle: new T.Vector4(FIELD.x, FIELD.y + TURF, FIELD.z, 1), swift: still ? null : field.swift, fires: field.fires } : {}) });
     this.o.onFrame({ way: p, doors: p > 0.9 && stop < 1.3 && w < 0.02 ? this.doorsOnScreen() : [null, null, null, null], inRoom: w > 0.9 ? this.shown : null, sheets: this.overlay(stop, place, 1 - (tour?.dark ?? 0)) });
   }
 
@@ -841,6 +888,9 @@ export class CastleWorld {
     this.lake?.dispose();
     this.relief?.dispose();
     this.film.dispose();
+    this.skylight?.dispose();
+    this.worn?.dispose();
+    this.near?.light.dispose();
     this.moonlight.dispose();
     this.renderer.dispose();
   }

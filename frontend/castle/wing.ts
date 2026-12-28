@@ -3,6 +3,7 @@ import { archRise, lancet, Mason, seeded, type Pt } from "./kit";
 import { WATER } from "./day";
 import { BOARD, TICKET, height } from "./headland";
 import { lamp } from "./outside";
+import { notice, noticeMaterials } from "./notice";
 import { balustrade, chandelier, hang, torch } from "./inside";
 import type { Materials } from "./materials";
 import { circuit, ket, onFloor } from "./quantum";
@@ -10,8 +11,8 @@ import { around, bookcase, type Lamp } from "./rooms";
 
 /**
  * The rest of the castle: a stair tower, a pier on the lake and a library. Each is where one part of
- * the page is told, a sheet at a time: scrolls up the tower's wall, stone-framed notices along the pier, banners
- * in the library. The flying field, out on the lake, is built in `field.ts`. The words themselves are page content: `world.ts` lays each one exactly over its
+ * the page is told, a sheet at a time: scrolls up the tower's wall, mossy standing stones along the pier (`notice.ts`), banners
+ * in the library. The flying field, out on the lake, is built in `field/`. The words themselves are page content: `world.ts` lays each one exactly over its
  * sheet, in the same perspective.
  */
 
@@ -62,6 +63,8 @@ export function spots(sheets: Sheet[]): (Spot | null)[] {
 }
 
 function sheet(m: Mason, s: Spot, place: Place) {
+  // On the pier the notice brings its own slate.
+  if (place === "pier") return;
   m.at(s.at.x, s.at.y, s.at.z, s.ry, () => {
     const [x, y] = [s.w / 2, s.h / 2];
     const face = (mat: string, dx = 0, dy = 0) => m.quad(mat, [-x - dx, -y - dy, 0], [x + dx, -y - dy, 0], [x + dx, y + dy, 0], [-x - dx, y + dy, 0], [[0.12, 0.12], [0.88, 0.12], [0.88, 0.88], [0.12, 0.88]]);
@@ -86,9 +89,6 @@ function sheet(m: Mason, s: Spot, place: Place) {
       for (const e of [-1, 1]) m.box("gilt", 0.025, s.h + 0.1, 0.012, e * (x + 0.02), -y - 0.05, 0.004);
       const n = 34;
       for (let i = 0; i < n; i++) m.box("gilt", 0.022, 0.12, 0.012, ((i + 0.5) / n - 0.5) * (s.w + 0.1), -y - 0.17, 0.004);
-      return;
-    } else if (place === "pier") {
-      face("board", 0.03, 0.03);
       return;
     } else face("parchment");
     m.frame(s.w, s.h, 0.11, 0, 0, -0.03, "gilt");
@@ -142,8 +142,8 @@ function tower(m: Mason, n: number) {
   m.at(0, high - 2.6, 0, 0, () => chandelier(m, 1.3, 12, 1));
 }
 
-/** A stone causeway on low arches out in the lake, a notice in a Gothic stone frame at each step, and a landing at its end. */
-function pier(m: Mason, sheets: { spot: Spot; end: boolean }[], n: number) {
+/** A stone causeway on low arches out in the lake, a mossy standing stone with a notice at each step, and a landing at its end. Gives back the lamps of the notices. */
+function pier(m: Mason, sheets: { spot: Spot; end: boolean }[], n: number): Lamp[] {
   const deep = long(n);
   const { wide } = PIER;
   const quay = (z0: number, z1: number, w: number) => {
@@ -185,34 +185,23 @@ function pier(m: Mason, sheets: { spot: Spot; end: boolean }[], n: number) {
     for (const z of [3.2 - deep, -1.3 - deep]) post(s * 4.2, z, true);
     chain([s * 4.2, 0.72, 3.2 - deep], [s * 4.2, 0.72, -1.3 - deep]);
   }
-  for (const { spot } of sheets)
-    m.at(spot.at.x, 0, spot.at.z, spot.ry, () => {
-      const half = spot.w / 2 + 0.16;
-      const [low, top] = [spot.at.y - spot.h / 2, spot.at.y + spot.h / 2];
-      const eaves = top + 0.2;
-      const peak = eaves + half * 1.5;
-      // One steep gable, cut through by the notice, an open pointed arch above it and three lancets below.
-      const [x, y] = [spot.w / 2 + 0.02, spot.h / 2 + 0.02];
-      const arch = lancet(2 * half - 0.62, 0.06, 0.75, 9).map(([a, b]): Pt => [a, b + eaves + 0.02]);
-      const under = low > 0.75 ? [-1, 0, 1].map((q) => lancet(0.42, Math.max(0.1, low - 0.72), 1, 6).map(([a, b]): Pt => [a + q * 0.62, b + 0.16])) : [];
-      m.slab("trim", [[-half, 0], [half, 0], [half, eaves], [0, peak], [-half, eaves]], 0.32, 0, 0, -0.25, [[[-x, spot.at.y - y], [x, spot.at.y - y], [x, spot.at.y + y], [-x, spot.at.y + y]], arch, ...under]);
-      m.box("trim", 2 * half + 0.1, 0.09, 0.46, 0, low - 0.14, -0.09);
-      // Copings up the gable, crockets on them, and a cross-shaped finial.
-      for (const s of [-1, 1]) {
-        m.beam("trim", [s * (half + 0.06), eaves - 0.02, -0.09], [0, peak + 0.06, -0.09], 0.11, 0.42);
-        for (const t of [0.25, 0.5, 0.75]) m.faceted("trim", [[0.02, 0], [0.09, 0.08], [0.01, 0.2]], 5, s * half * (1 - t), eaves + (peak - eaves) * t + 0.08, -0.09);
-        // A buttress either side, stepped in once and drawn out to a pinnacle.
-        m.box("trim", 0.34, eaves * 0.55, 0.62, s * (half + 0.13), 0, -0.09);
-        m.box("trim", 0.27, eaves + 0.15, 0.46, s * (half + 0.13), 0, -0.09);
-        m.box("trim", 0.36, 0.08, 0.55, s * (half + 0.13), eaves + 0.15, -0.09);
-        m.faceted("trim", [[0.19, 0], [0.17, 0.12], [0.015, 0.95]], 4, s * (half + 0.13), eaves + 0.23, -0.09, Math.PI / 4);
-        m.faceted("trim", [[0.01, 0], [0.07, 0.07], [0.01, 0.16]], 6, s * (half + 0.13), eaves + 1.12, -0.09);
-      }
-      m.faceted("trim", [[0.05, 0], [0.13, 0.12], [0.03, 0.22], [0.09, 0.32], [0.01, 0.46]], 6, 0, peak + 0.04, -0.09);
-      // In the arch hangs an atom.
-      for (let q = 0; q < 3; q++) m.add("glow", new T.TorusGeometry(0.3, 0.008, 5, 40).scale(1, 0.36, 1).rotateZ((q * Math.PI) / 3 + Math.PI / 2), 0, eaves + 0.46, -0.08);
-      m.add("glow", new T.SphereGeometry(0.03, 10, 8), 0, eaves + 0.46, -0.08);
-    });
+  const lamps = sheets.map(({ spot, end }, q) => {
+    const side = Math.sign(spot.at.x);
+    // One at the side stands on a pier of its own, up out of the lake.
+    if (!end) m.at(spot.at.x, 0, spot.at.z, spot.ry, () => { m.box("stone", spot.w + 1.1, 4.1, 1.15, 0, -4.4, -0.2); });
+    return notice(m, spot, { low: 0, side, slim: end ? 0.5 : 0.85, seed: 40 + q * 7 });
+  });
+  moss(m, wide / 2, 6.6, 4 - deep);
+  return lamps.filter((l) => l !== null);
+}
+
+/** Moss along both edges of the causeway, thickest where the paving meets its kerb. */
+function moss(m: Mason, x: number, from: number, to: number) {
+  const r = seeded(5);
+  for (let i = 0; i < 150; i++) {
+    const g = new T.IcosahedronGeometry(1, 2).scale(0.05 + r() * 0.1, 0.012 + r() * 0.03, 0.07 + r() * 0.26);
+    m.add("moss", g, (r() < 0.5 ? -1 : 1) * (x - r() * r() * 0.5 + 0.08), 0.004, from + (to - from) * r());
+  }
 }
 
 /** A long vaulted room with a sheet on each pier, left and right in turn, and more on the end wall. */
@@ -264,7 +253,7 @@ function shelves(materials: Materials, n: number): T.Group {
 
 export type Wing = { group: T.Group; places: Record<"tower" | "pier" | "library", T.Group>; lamps: Record<"tower" | "pier" | "library", Lamp[]> };
 
-export function makeWing(materials: Materials, sheets: Sheet[], where: (Spot | null)[]): Wing {
+export function makeWing(materials: Materials, sheets: Sheet[], where: (Spot | null)[], small: boolean): Wing {
   const group = new T.Group();
   group.position.set(900, 0, 0);
   const count = (p: Place) => sheets.filter((s) => s.place === p && !s.end).length;
@@ -278,7 +267,7 @@ export function makeWing(materials: Materials, sheets: Sheet[], where: (Spot | n
       if (place === "library" && !s.end) m.at(spot.at.x, 0, spot.at.z, spot.ry, () => { m.box("trim", spot.w + 0.5, NAVE.spring, 0.5, 0, 0, -0.29); m.box("trim", spot.w + 0.7, 0.3, 0.62, 0, 0, -0.27); });
       sheet(m, spot, place);
     });
-    const g = m.build(materials);
+    const g = m.build(place === "pier" ? { ...materials, ...noticeMaterials(small) } : materials);
     g.position.x = x;
     group.add(g);
     return g;
@@ -288,16 +277,16 @@ export function makeWing(materials: Materials, sheets: Sheet[], where: (Spot | n
     const deep = long(count("library"));
     return [light(0, 3, 0, 26, 12), light(0, 3.4, 3 - deep, 60, 13, colour), ...Array.from({ length: 3 }, (_, i) => light(0, 4, -((i + 0.5) / 3) * (deep - 5), 60, 16, colour))];
   };
+  let lit: Lamp[] = [];
   const places = {
     tower: build("tower", 0, (m) => tower(m, count("tower"))),
-    pier: build("pier", 0, (m) => pier(m, sheets.flatMap((s, i) => (s.place === "pier" && where[i] ? [{ spot: where[i], end: s.end === true }] : [])), count("pier"))),
+    pier: build("pier", 0, (m) => void (lit = pier(m, sheets.flatMap((s, i) => (s.place === "pier" && where[i] ? [{ spot: where[i], end: s.end === true }] : [])), count("pier")))),
     library: build("library", 200, (m) => nave(m, count("library"))),
   };
   places.library.add(shelves(materials, count("library")));
   // The one place out of doors stands in the real lake, before the real castle.
   places.pier.position.copy(PIER.at).sub(group.position);
   group.updateMatrixWorld(true);
-  const boards = sheets.flatMap((s, i) => (s.place === "pier" && !s.end && where[i] ? [where[i].at] : []));
   const landing = -long(count("pier"));
   const top = count("tower") * TOWER.rise;
   return {
@@ -305,6 +294,6 @@ export function makeWing(materials: Materials, sheets: Sheet[], where: (Spot | n
     places,
     // The first lamp of each goes with the visitor.
     lamps: { tower: [light(0, 2, 0, 40, 12), ...[0.1, 0.4, 0.7, 1].map((t) => light(0, 2 + t * top, 0, 70, 13))], library: along("#ffd9a8"),
-      pier: [...[-2.6, 2.6].map((x) => light(x, 2.6, landing + 3, 9, 12, "#ffc89a")), ...boards.slice(0, 5).map((b) => light(b.x * 0.45, 2.7, b.z + 2.4, 7, 9, "#ffc89a"))] },
+      pier: [...[-2.6, 2.6].map((x) => light(x, 2.6, landing + 3, 9, 12, "#ffc89a")), ...lit.slice(0, 6)] },
   };
 }

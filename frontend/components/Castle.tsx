@@ -60,6 +60,45 @@ const GATES = [
   <path key="m" d="M2 24h10M36 24h10M12 12h24v24H12zM16 30a8 8 0 0 1 16 0M24 30l6-12" />,
 ];
 
+/** What a press belongs to instead of the view: words to be read or selected, and anything to press or fill in. */
+const TAKEN = "a, button, input, select, textarea, label, summary, .hung, .castle-doors, .castle-room, .catch-steer, .catch-ride, header, dialog";
+
+/** Drag the picture to look around. A finger does it sideways only: up and down is still the page's own scroll. Gives back a way to stop. */
+function lookAround(page: HTMLElement, w: CastleWorld): () => void {
+  let from: { id: number; x: number; y: number; on: boolean } | null = null;
+  const { classList } = document.documentElement;
+  const down = (e: PointerEvent) => {
+    if (e.button !== 0 || !e.isPrimary || (e.target as Element).closest(TAKEN)) return;
+    from = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
+  };
+  const move = (e: PointerEvent) => {
+    if (from?.id !== e.pointerId) return;
+    const [x, y] = [e.clientX - from.x, e.clientY - from.y];
+    // A few pixels are only an unsteady click.
+    if (!from.on && Math.hypot(x, y) < 5) return;
+    if (!from.on) classList.add("looking");
+    w.lookAbout({ x: x / window.innerWidth, y: e.pointerType === "mouse" ? y / window.innerHeight : 0 });
+    from = { id: e.pointerId, x: e.clientX, y: e.clientY, on: true };
+  };
+  const up = (e: PointerEvent) => {
+    if (from?.id !== e.pointerId) return;
+    if (from.on) w.lookAbout(null);
+    from = null;
+    classList.remove("looking");
+  };
+  page.addEventListener("pointerdown", down);
+  window.addEventListener("pointermove", move, { passive: true });
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", up);
+  return () => {
+    page.removeEventListener("pointerdown", down);
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", up);
+    classList.remove("looking");
+  };
+}
+
 export function Castle({ heading, tracks, days, daysNote, open, top, foot, letter, children }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLElement>(null);
@@ -140,6 +179,7 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
     /** Reaching a sheet with the keyboard walks to it. */
     const onFocus = (e: FocusEvent) => {
       const to = stops.find(({ sheet }) => sheet?.contains(e.target as Node));
+      if (world.current) world.current.gaze.reading = to !== undefined;
       if (film.current && to && !to.sheet!.style.pointerEvents) window.scrollTo({ top: window.scrollY + to.section.getBoundingClientRect().top + to.k * GAP * window.innerHeight });
     };
     page.addEventListener("focusin", onFocus);
@@ -193,14 +233,20 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
       size.observe(picture);
       const seen = new IntersectionObserver(([e]) => (e.isIntersecting ? w.start() : w.stop()));
       seen.observe(picture);
-      const point = (e: PointerEvent) => e.pointerType === "mouse" && w.setPointer((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
+      const point = (e: PointerEvent) => {
+        if (e.pointerType !== "mouse") return;
+        w.setPointer((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
+        w.gaze.reading = (e.target as Element).closest?.(".hung") != null || document.activeElement?.closest(".hung") != null;
+      };
       window.addEventListener("pointermove", point, { passive: true });
+      const letGo = lookAround(page, w);
       const lost = (e: Event) => { e.preventDefault(); toPictures(); };
       picture.addEventListener("webglcontextlost", lost);
       clean = () => {
         size.disconnect();
         seen.disconnect();
         window.removeEventListener("pointermove", point);
+        letGo();
         picture.removeEventListener("webglcontextlost", lost);
         w.dispose();
         world.current = null;
@@ -398,7 +444,7 @@ export function Castle({ heading, tracks, days, daysNote, open, top, foot, lette
           {foot}
           {moving && (
             <p className="castle-hint">
-              Scroll to walk in, or <a href="#tracks">skip to the four houses</a>
+              Scroll to walk in, or <a href="#tracks">skip to the four houses</a>. Drag to look around.
             </p>
           )}
         </div>

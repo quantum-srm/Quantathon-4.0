@@ -640,6 +640,9 @@ export class Lake {
   readonly mesh: T.Mesh<T.PlaneGeometry, T.ShaderMaterial>;
   private target: T.WebGLRenderTarget;
   private ripples: T.WebGLRenderTarget;
+  /** Rings spreading from where something has touched the water: x, z, when, and how hard. */
+  private wakes = Array.from({ length: 10 }, () => new T.Vector4(0, 0, -99, 0));
+  private next = 0;
   private eye = new T.PerspectiveCamera();
   private flip = new T.Matrix4();
 
@@ -660,9 +663,9 @@ export class Lake {
     this.mesh = new T.Mesh(
       new T.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2),
       new T.ShaderMaterial({
-        uniforms: { ...day, mirror: { value: this.target.texture }, ripples: { value: this.ripples.texture }, flip: { value: this.flip } },
+        uniforms: { ...day, wakes: { value: this.wakes }, woken: { value: 0 }, mirror: { value: this.target.texture }, ripples: { value: this.ripples.texture }, flip: { value: this.flip } },
         vertexShader: "uniform mat4 flip; varying vec4 vUv4; varying vec3 vAt; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vAt = w.xyz; vUv4 = flip * w; gl_Position = projectionMatrix * viewMatrix * w; }",
-        fragmentShader: `uniform sampler2D mirror, ripples; varying vec4 vUv4; varying vec3 vAt; ${NOISE}${DAY}${AIR}
+        fragmentShader: `uniform vec4 wakes[10]; uniform float woken; uniform sampler2D mirror, ripples; varying vec4 vUv4; varying vec3 vAt; ${NOISE}${DAY}${AIR}
         void main(){
           vec3 toEye = cameraPosition - vAt; float far = length(toEye); vec3 v = toEye / far;
           // Three sheets of ripples slide over one another, so the pattern never repeats itself.
@@ -672,6 +675,12 @@ export class Lake {
           // Gusts darken one part of the lake while another lies still.
           float gust = .3 + .9 * smoothstep(.3, .75, n3(vec3(vAt.xz * .012 + time * .02, time * .04)));
           g *= gust;
+          float foam = 0.;
+          if (woken > .5) for (int i = 0; i < 10; i++) { vec4 w = wakes[i]; float age = time - w.z; if (age < 0. || age > 7.) continue;
+            vec2 to = vAt.xz - w.xy; float d = length(to); if (d > 26.) continue;
+            // A train of waves behind a front that slows and flattens as it spreads.
+            float front = d - age * (3.4 - age * .12), ring = sin(front * 3.4) * exp(-front * front * .22) * exp(-age * .55) * w.w / (1. + d * .12);
+            g += to / max(d, .1) * ring * 5.; foam += exp(-d * d / (.5 + age * .9)) * exp(-age * 1.1) * w.w; }
           vec3 n = normalize(vec3(-g.x * .12, 1., -g.y * .12));
           vec2 uv = vUv4.xy / vUv4.w + n.xz * vec2(.16, .34) * min(1., 40. / far + .22);
           vec3 seen = texture2D(mirror, clamp(uv, .002, .998)).rgb;
@@ -687,11 +696,21 @@ export class Lake {
           float r1 = length(s1 + g * .5), r2 = length(s2 + g * .5);
           float meet = cos(r1 * .55 - time * 1.1) + cos(r2 * .55 - time * 1.1);
           c += vec3(.10,.42,.38) * meet * meet * .16 * smoothstep(34., 52., vAt.z) * exp(-(r1 + r2) * .009) * (.4 + fres) * (.25 + .75 * airNight);
+          c += (airKey * .4 + airFill) * min(.6, foam * .5) * smoothstep(.35, .7, n3(vec3(vAt.xz * 6., time * 1.5)));
           gl_FragColor = vec4(air(c, -toEye), 1.);
         }`,
       }),
     );
     this.mesh.position.y = WATER;
+  }
+
+  /** Something touches the water here. */
+  touch(x: number, z: number, time: number, hard: number) {
+    const last = this.wakes[(this.next + 9) % 10];
+    if (time >= last.z && time - last.z < 4 && Math.hypot(x - last.x, z - last.y) < 2.6) return;
+    this.wakes[this.next].set(x, z, time, hard);
+    this.next = (this.next + 1) % 10;
+    this.mesh.material.uniforms.woken.value = 1;
   }
 
   /** Draw the scene as seen from under the surface. */

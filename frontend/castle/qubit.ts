@@ -1,6 +1,6 @@
 /**
  * "Catch the qubit", the small game at the flying field. The rules are here, with no page and no
- * picture in them; `Catch.tsx` is what a visitor plays with and `field.ts` draws the atom.
+ * picture in them; `Catch.tsx` is what a visitor plays with and `field/atom.ts` draws the atom.
  */
 
 /** Catches needed to light the ticket. */
@@ -66,8 +66,11 @@ export const qubit: {
   /** Whether the visitor is up on the broom, and how far they lean: -1 to the left, 1 to the right. */
   riding: boolean;
   lean: number;
+  /** Whether they fly where they like instead of round the course, and how far they pull up: -1 to dive, 1 to climb. */
+  roam: boolean;
+  lift: number;
   /** Told whether the visitor is where the game is played. Only the 3D scene calls it. */
   show: ((playing: boolean) => void) | null;
   /** Told when the broom has passed a pair of places, and whether it went through one of them. */
   pass: ((through: boolean) => void) | null;
-} = { now: START, riding: false, lean: 0, show: null, pass: null };
+} = { now: START, riding: false, lean: 0, roam: false, lift: 0, show: null, pass: null };

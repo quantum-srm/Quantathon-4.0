@@ -857,6 +857,19 @@ html.in-room {
   font-size: 15px;
   line-height: 1.36;
 }
+/* Drag the picture to look around; a finger sideways, since up and down scrolls the page. */
+.film.ready {
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+.film.ready :is(.hung, .castle-room, .catch-steer, .catch-ride) {
+  cursor: auto;
+}
+.looking,
+.looking .film.ready {
+  cursor: grabbing;
+  user-select: none;
+}
 .film .hung {
   position: fixed;
   top: 0;
@@ -888,7 +901,7 @@ html.in-room {
   font-size: 27px;
   font-family: var(--font-title), Georgia, serif;
 }
-/* Each place has its own kind of notice: scrolls in the tower, dark oak in Gothic stone on the pier, banners in the library. */
+/* Each place has its own kind of notice: scrolls in the tower, letters cut into broken stone out of doors, banners in the library. */
 .film [data-place="tower"] .hung {
   text-align: center;
   font-size: 15.5px;
@@ -899,8 +912,46 @@ html.in-room {
   line-height: 1.15;
 }
 .film [data-place="pier"] .hung:not(.gold) {
-  --text: #fff0d0;
-  --accent: #ffc95e;
+  --text: #ede2c8;
+  --accent: #e2b566;
+  /* Cut into the stone: the upper lip of each letter is in shade, and the lower one catches the light. */
+  text-shadow: 0 -1px 1px rgb(0 0 0 / 0.95), 0 0 3px rgb(0 0 0 / 0.55), 0 1px 0 rgb(255 240 210 / 0.2);
+}
+/* Lettering older than print is clean: rough types of the 1600s, a little larger since they run small. */
+.film [data-place="pier"] .hung {
+  font-family: var(--font-old), Georgia, serif;
+  font-size: 1.09em;
+}
+.film [data-place="pier"] .hung :is(h2, h3, .hung-over, .btn, b, strong) {
+  font-family: var(--font-old-caps), var(--font-old), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+.film [data-place="pier"] .hung h3 {
+  font-size: 23px;
+  line-height: 1.12;
+}
+.film [data-place="pier"] .hung.gold h3 {
+  font-size: 32px;
+}
+.film [data-place="pier"] .hung .btn {
+  font-size: 18px;
+  padding-inline: 14px;
+  white-space: nowrap;
+}
+/* In the old type a nought looks like the letter o, and here it has to be a number. */
+.film [data-place="pier"] .hung.catch p:not(.hung-over) {
+  font-family: var(--font-story), Georgia, serif;
+  font-size: 16px;
+  font-variant-numeric: lining-nums;
+}
+/* On the stone a button is a plate of brass let into it, not a pill. */
+.film [data-place="pier"] .hung .btn {
+  border-radius: 3px;
+  text-shadow: none;
+}
+.film [data-place="pier"] .hung .btn.ghost {
+  background: rgb(10 10 9 / 0.55);
 }
 .film [data-place="library"] .hung {
   --text: #f4f1e6;
@@ -1028,6 +1079,18 @@ html.in-room {
   background: var(--accent);
   box-shadow: 0 0 10px var(--accent);
 }
+/* One over the other whatever the first one says: the stone is cut to this height before its words change. */
+.film .hung.catch .btn {
+  display: flex;
+  width: max-content;
+  margin-inline: auto;
+}
+.hung.catch .btn[data-off] {
+  visibility: hidden;
+}
+.still .hung.catch .btn[data-off] {
+  display: none;
+}
 .hung.catch .btn[aria-disabled] {
   filter: saturate(0.5) brightness(0.85);
 }
@@ -1088,6 +1151,10 @@ html.in-room {
   inset: 0;
   pointer-events: auto;
   touch-action: pan-y pinch-zoom;
+}
+.catch-steer[data-roam] {
+  /* Flying freely, a finger also steers up and down. "Land" and Escape lead out. */
+  touch-action: none;
 }
 .catch-ride {
   position: absolute;
